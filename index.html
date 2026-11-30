@@ -1940,6 +1940,20 @@ body {
 <div class="overlay" id="ov-combustible">
   <div class="modal">
     <div class="modal-head"><span class="modal-title">⛽ Carga de Combustible</span><button class="btn-close" onclick="closeOv('ov-combustible')">×</button></div>
+    <!-- Carga eventual: solo Gerencia, Emergencias y Administrador (aprobada por el gerente, va aparte del cupo) -->
+    <div id="comb-eventual-wrap" style="display:none;margin-bottom:14px;padding:10px 12px;border-radius:10px;border:1px solid rgba(251,191,36,.35);background:rgba(251,191,36,.08)">
+      <label style="display:flex;gap:10px;align-items:center;font-size:13px;font-weight:700;color:#fbbf24;cursor:pointer">
+        <input type="checkbox" id="comb-eventual" onchange="combEventualToggle()" style="width:18px;height:18px"> ⭐ Carga eventual (aprobada por el gerente)
+      </label>
+      <div id="comb-eventual-campos" style="display:none;margin-top:12px">
+        <div style="font-size:11px;color:var(--text3);margin-bottom:10px">No se descuenta del cupo mensual: se muestra aparte como "eventual".</div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Aprobada por *</label><input class="form-input" id="comb-aprobado" placeholder="Nombre del gerente"/></div>
+          <div class="form-group"><label class="form-label">Fecha de la carga</label><input class="form-input" type="date" id="comb-fecha"/></div>
+        </div>
+        <div class="form-group" style="margin-bottom:0"><label class="form-label">Motivo</label><input class="form-input" id="comb-motivo" placeholder="Ej: cupo agotado por operativo"/></div>
+      </div>
+    </div>
     <div class="form-group"><label class="form-label">Chofer</label>
       <select class="form-select" id="comb-chofer"><option value="">— Cargando fichados... —</option></select>
     </div>
@@ -19361,7 +19375,7 @@ function fabClick() {
       openOv('ov-agenda');
     } else toast('Solo administraci\xF3n puede cargar operativos', 'err');
   } else if (CUR_VIEW === 'choferes') {
-    if (CUR_CHOF_SUBTAB === 'rutas') { cargarRespTurnoSelect(); cargarVehiculosEnSelectores(); openOv('ov-chof'); }else if (CUR_CHOF_SUBTAB === 'combustible') { cargarVehiculosEnSelectores(); cargarFichadosEnSelect('comb-chofer'); openOv('ov-combustible'); }else if (CUR_CHOF_SUBTAB === 'incidencias') { cargarVehiculosEnSelectores(); cargarFichadosEnSelect('inc-chofer'); openOv('ov-incidencia'); }else if (CUR_CHOF_SUBTAB === 'taller') { cargarVehiculosEnSelectores(); openOv('ov-taller'); }
+    if (CUR_CHOF_SUBTAB === 'rutas') { cargarRespTurnoSelect(); cargarVehiculosEnSelectores(); openOv('ov-chof'); }else if (CUR_CHOF_SUBTAB === 'combustible') { abrirCargaCombustible(); }else if (CUR_CHOF_SUBTAB === 'incidencias') { cargarVehiculosEnSelectores(); cargarFichadosEnSelect('inc-chofer'); openOv('ov-incidencia'); }else if (CUR_CHOF_SUBTAB === 'taller') { cargarVehiculosEnSelectores(); openOv('ov-taller'); }
   }
 }
 // Ocultar FAB en C.Objetivo para barrios con recorrido automático
@@ -20464,7 +20478,7 @@ function _loadCombustible() {
           rows = _yield$db$from$select3.data;
           list = rows || [];
           document.getElementById('combustible-list').innerHTML = list.length ? list.map(function (r) {
-            return "\n<div class=\"chofer-card\">\n<div class=\"chofer-head\">\n<div>\n<div class=\"chofer-name\">\u26FD ".concat(r.movil || '', "</div>\n<div class=\"chofer-sub\">").concat(r.chofer, " \xB7 ").concat(r.estacion || '', "</div>\n</div>\n<span class=\"badge b-blue\">").concat(formatTs(r.created_at), "</span>\n</div>\n<div style=\"display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px\">\n<div style=\"background:var(--bg3);border-radius:6px;padding:8px;text-align:center\">\n<div style=\"font-size:10px;color:var(--text3)\">Litros</div>\n<div style=\"font-size:16px;font-weight:700;color:var(--accent3)\">").concat(r.litros || 0, "L</div>\n</div>\n<div style=\"background:var(--bg3);border-radius:6px;padding:8px;text-align:center\">\n<div style=\"font-size:10px;color:var(--text3)\">Importe</div>\n<div style=\"font-size:16px;font-weight:700;color:var(--green)\">$").concat(_histFmtNum(combImporte(r.importe)), "</div>\n</div>\n<div style=\"background:var(--bg3);border-radius:6px;padding:8px;text-align:center\">\n<div style=\"font-size:10px;color:var(--text3)\">Km</div>\n<div style=\"font-size:16px;font-weight:700;color:var(--yellow)\">").concat(r.km || '—', "</div>\n</div>\n</div>\n").concat(r.foto ? "<img src=\"".concat(r.foto, "\" onclick=\"abrirFotoLightbox('").concat(r.foto, "')\" style=\"width:100%;max-height:120px;object-fit:cover;border-radius:8px;border:1px solid var(--border2);cursor:zoom-in\" loading=\"lazy\">") : '<div style="font-size:12px;font-weight:700;color:#fca5a5">⚠️ Sin foto del ticket</div>', "\n</div>");
+            return "\n<div class=\"chofer-card\">\n<div class=\"chofer-head\">\n<div>\n<div class=\"chofer-name\">\u26FD ".concat(r.movil || '', r.eventual ? ' <span style=\"font-size:10px;padding:2px 8px;border-radius:20px;background:rgba(251,191,36,.15);color:#fbbf24;font-weight:800\">\u2B50 EVENTUAL</span>' : '', "</div>").concat(r.eventual ? '<div style=\"font-size:11px;color:#fbbf24;margin-top:2px\">Aprob\xF3: ' + _histEsc(r.aprobado_por || '') + (r.motivo ? ' \xB7 ' + _histEsc(r.motivo) : '') + '</div>' : '', "\n<div class=\"chofer-sub\">").concat(r.chofer, " \xB7 ").concat(r.estacion || '', "</div>\n</div>\n<span class=\"badge b-blue\">").concat(formatTs(r.created_at), "</span>\n</div>\n<div style=\"display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px\">\n<div style=\"background:var(--bg3);border-radius:6px;padding:8px;text-align:center\">\n<div style=\"font-size:10px;color:var(--text3)\">Litros</div>\n<div style=\"font-size:16px;font-weight:700;color:var(--accent3)\">").concat(r.litros || 0, "L</div>\n</div>\n<div style=\"background:var(--bg3);border-radius:6px;padding:8px;text-align:center\">\n<div style=\"font-size:10px;color:var(--text3)\">Importe</div>\n<div style=\"font-size:16px;font-weight:700;color:var(--green)\">$").concat(_histFmtNum(combImporte(r.importe)), "</div>\n</div>\n<div style=\"background:var(--bg3);border-radius:6px;padding:8px;text-align:center\">\n<div style=\"font-size:10px;color:var(--text3)\">Km</div>\n<div style=\"font-size:16px;font-weight:700;color:var(--yellow)\">").concat(r.km || '—', "</div>\n</div>\n</div>\n").concat(r.foto ? "<img src=\"".concat(r.foto, "\" onclick=\"abrirFotoLightbox('").concat(r.foto, "')\" style=\"width:100%;max-height:120px;object-fit:cover;border-radius:8px;border:1px solid var(--border2);cursor:zoom-in\" loading=\"lazy\">") : '<div style="font-size:12px;font-weight:700;color:#fca5a5">⚠️ Sin foto del ticket</div>', "\n</div>");
           }).join('') : '<div class="empty"><div class="icon">⛽</div><p>Sin cargas registradas</p></div>';
         case 2:
           return _context57.a(2);
@@ -20551,6 +20565,53 @@ function cargarFichadosEnSelect(selId) {
 }
 // La foto del ticket es obligatoria: se sube primero y la carga se guarda ya con la foto,
 // así nunca queda una carga registrada sin su ticket.
+// ── Cargas eventuales ──
+// Cuando un móvil agota el cupo, el gerente aprueba cargas extra. Las registra a mano
+// Gerencia / Emergencias / Administrador: no se descuentan del cupo y se ven aparte.
+function combEsEventual() {
+  var c = document.getElementById('comb-eventual');
+  return !!(c && c.checked && histChof_puedeVer());
+}
+function abrirCargaCombustible() {
+  cargarVehiculosEnSelectores();
+  var wrap = document.getElementById('comb-eventual-wrap');
+  if (wrap) wrap.style.display = histChof_puedeVer() ? 'block' : 'none';
+  var chk = document.getElementById('comb-eventual');
+  if (chk) chk.checked = false;
+  combEventualToggle();
+  openOv('ov-combustible');
+}
+function combEventualToggle() {
+  var ev = combEsEventual();
+  document.getElementById('comb-eventual-campos').style.display = ev ? 'block' : 'none';
+  document.getElementById('btn-save-comb').textContent = ev ? '⭐ Registrar Carga Eventual' : '⛽ Registrar Carga';
+  if (ev) {
+    var f = document.getElementById('comb-fecha');
+    f.max = fechaHoyAR();
+    if (!f.value) f.value = fechaHoyAR();
+    cargarChoferesTodosEnSelect('comb-chofer');
+  } else {
+    cargarFichadosEnSelect('comb-chofer');
+  }
+  cupoModalActualizar(false);
+}
+// En una carga eventual el chofer puede no estar fichado (se carga después): lista completa
+function cargarChoferesTodosEnSelect(selId) {
+  var sel = document.getElementById(selId);
+  if (!sel) return;
+  sel.innerHTML = '<option value="">— Cargando choferes... —</option>';
+  db.from('choferes_lista').select('nombre').order('nombre').then(function(res) {
+    if (res.error) { sel.innerHTML = '<option value="">Error al cargar choferes</option>'; return; }
+    var vistos = {}, html = '<option value="">— Seleccionar chofer —</option>';
+    (res.data || []).forEach(function(c) {
+      var n = String(c.nombre || '').trim();
+      if (!n || vistos[n]) return;
+      vistos[n] = true;
+      html += '<option value="' + _histEsc(n) + '">' + _histEsc(n) + '</option>';
+    });
+    sel.innerHTML = html;
+  }).catch(function() { sel.innerHTML = '<option value="">Error al cargar choferes</option>'; });
+}
 function saveCombustible() {
   if (!COMB_FOTO) { toast('📷 Sacale foto al ticket: es obligatoria', 'err'); return; }
   // Se cargaban importes en miles (50 en vez de 50.000): se pide el monto completo
@@ -20586,6 +20647,20 @@ function saveCombustible() {
     km: _km || null,
     puesto: USER.puesto
   };
+  if (!payload.chofer) { toast('Eleg\xED el chofer', 'err'); return; }
+  if (!payload.movil) { toast('Eleg\xED el m\xF3vil', 'err'); return; }
+  if (combEsEventual()) {
+    var _apr = document.getElementById('comb-aprobado').value.trim();
+    if (!_apr) { toast('Escrib\xED qui\xE9n aprob\xF3 la carga eventual', 'err'); document.getElementById('comb-aprobado').focus(); return; }
+    var _fe = document.getElementById('comb-fecha').value || fechaHoyAR();
+    if (_fe > fechaHoyAR()) { toast('La fecha de la carga no puede ser futura', 'err'); return; }
+    payload.eventual = true;
+    payload.aprobado_por = _apr;
+    payload.motivo = document.getElementById('comb-motivo').value.trim() || null;
+    payload.cargado_por = (USER && (USER.nombre || USER.puesto)) || null;
+    // Si se carga un día anterior, queda registrada en esa fecha
+    if (_fe !== fechaHoyAR()) payload.created_at = _fe + 'T12:00:00-03:00';
+  }
   // id propio: si se reintenta una carga que en realidad ya se guardó, no se duplica
   if (window.crypto && crypto.randomUUID) payload.id = crypto.randomUUID();
   var insertar = function(intentos) {
@@ -20616,8 +20691,8 @@ function saveCombustible() {
     _COMB_SUBIDA = { file: null, url: null };
     setLoading('btn-save-comb', false);
     closeOv('ov-combustible');
-    toast('⛽ Carga registrada');
-    ['comb-movil', 'comb-litros', 'comb-importe', 'comb-estacion', 'comb-km', 'comb-foto-input'].forEach(function (id) {
+    toast(payload.eventual ? '⭐ Carga eventual registrada' : '⛽ Carga registrada');
+    ['comb-movil', 'comb-litros', 'comb-importe', 'comb-estacion', 'comb-km', 'comb-foto-input', 'comb-aprobado', 'comb-motivo', 'comb-fecha'].forEach(function (id) {
       document.getElementById(id).value = '';
     });
     COMB_FOTO = null;
@@ -20918,7 +20993,7 @@ function histChof_cargar() {
     db.from('incidencias').select('*').gte('created_at', ini).lte('created_at', fin).order('created_at', { ascending: false }).limit(2000),
     db.from('taller').select('*').gte('created_at', ini).lte('created_at', fin).order('created_at', { ascending: false }).limit(2000),
     // Cargas del período de cupo actual (independiente de las fechas elegidas)
-    db.from('combustible').select('movil,importe,created_at').gte('created_at', cupoPeriodo(fechaHoyAR()).desde + 'T00:00:00-03:00')
+    db.from('combustible').select('movil,importe,created_at,eventual').gte('created_at', cupoPeriodo(fechaHoyAR()).desde + 'T00:00:00-03:00')
   ];
   // Listas de móviles y choferes: una sola vez por sesión
   if (!HIST_CHOF.listas) {
@@ -21068,7 +21143,7 @@ function _histCupo(movil) {
   var monto = cupoDe(movil);
   if (!monto) return '';
   var per = cupoPeriodo(fechaHoyAR());
-  return cupoBarra(monto, cupoUsado(movil, HIST_CHOF.cupoCargas, per), per);
+  return cupoBarra(monto, cupoUsado(movil, HIST_CHOF.cupoCargas, per), per, cupoEventuales(movil, HIST_CHOF.cupoCargas, per));
 }
 
 // ── Detalle de un móvil / chofer ──
@@ -21142,7 +21217,8 @@ function _histFila(e, modo) {
     if (par.total) sub.push(par.total + (par.total === 1 ? ' parada' : ' paradas'));
     par.inc.forEach(function(p) { sub.push('<span class="inc">⚠️ ' + _histEsc(p.tipo_inc || 'Incidencia') + (p.detalle_inc ? ': ' + _histEsc(p.detalle_inc) : '') + '</span>'); });
   } else if (e.tipo === 'comb') {
-    ico = '⛽'; tit = 'Carga de combustible';
+    ico = r.eventual ? '⭐' : '⛽'; tit = r.eventual ? '<span style="color:#fbbf24">Carga eventual</span>' : 'Carga de combustible';
+    if (r.eventual) sub.push('<span style="color:#fbbf24">aprob\xF3 ' + _histEsc(r.aprobado_por || '\u2014') + '</span>');
     if (_histNum(r.litros)) sub.push(_histFmtNum(r.litros, 1) + ' L');
     if (_histNum(r.importe)) sub.push('$ ' + _histFmtNum(combImporte(r.importe)));
     if (r.estacion) sub.push(_histEsc(r.estacion));
@@ -21313,11 +21389,20 @@ function cupoUsado(movil, cargas, per) {
   var p = _cupoPatente(movil), total = 0;
   (cargas || []).forEach(function(c) {
     var f = fechaCorta(c.created_at);
-    if (_cupoPatente(c.movil) === p && f >= per.desde && f <= per.hasta) total += combImporte(c.importe);
+    if (!c.eventual && _cupoPatente(c.movil) === p && f >= per.desde && f <= per.hasta) total += combImporte(c.importe);
   });
   return total;
 }
-function cupoBarra(monto, usado, per) {
+// Cargas eventuales (aprobadas por el gerente) de un móvil en el período: van aparte del cupo
+function cupoEventuales(movil, cargas, per) {
+  var p = _cupoPatente(movil), r = { total: 0, n: 0 };
+  (cargas || []).forEach(function(c) {
+    var f = fechaCorta(c.created_at);
+    if (c.eventual && _cupoPatente(c.movil) === p && f >= per.desde && f <= per.hasta) { r.total += combImporte(c.importe); r.n++; }
+  });
+  return r;
+}
+function cupoBarra(monto, usado, per, ev) {
   var queda = monto - usado;
   var pct = Math.min(100, Math.round(usado / monto * 100));
   var color = queda < 0 ? '#ef4444' : pct >= 80 ? '#f59e0b' : '#10b981';
@@ -21326,11 +21411,12 @@ function cupoBarra(monto, usado, per) {
     + (queda < 0 ? 'Excedido $ ' + _histFmtNum(-queda) : 'Quedan $ ' + _histFmtNum(queda)) + '</b></div>'
     + '<div class="cupo-bar"><div style="width:' + pct + '%;background:' + color + '"></div></div>'
     + '<div class="cupo-sub">Usado $ ' + _histFmtNum(usado) + ' de $ ' + _histFmtNum(monto) + ' \xB7 se renueva el ' + _histFechaLarga(_histSumarDias(per.hasta, 1)) + '</div>'
+    + (ev && ev.n ? '<div class="cupo-sub" style="color:#fbbf24;font-weight:700;margin-top:4px">⭐ Eventuales aprobadas: $ ' + _histFmtNum(ev.total) + ' (' + ev.n + (ev.n === 1 ? ' carga' : ' cargas') + ')</div>' : '')
     + '</div>';
 }
 
 // ── Aviso de cupo en el formulario de carga de combustible ──
-var _CUPO_MODAL = { movil: null, usado: null, req: 0 };
+var _CUPO_MODAL = { movil: null, usado: null, ev: null, req: 0 };
 window.cupoModalActualizar = function(recargar) {
   var box = document.getElementById('comb-cupo-info');
   if (!box) return;
@@ -21342,8 +21428,10 @@ window.cupoModalActualizar = function(recargar) {
   var pintar = function() {
     var importe = parseImporteAR(document.getElementById('comb-importe').value) || 0;
     var queda = monto - _CUPO_MODAL.usado;
-    var html = cupoBarra(monto, _CUPO_MODAL.usado, per);
-    if (importe > 0 && importe > queda) {
+    var html = cupoBarra(monto, _CUPO_MODAL.usado, per, _CUPO_MODAL.ev);
+    if (combEsEventual()) {
+      html += '<div class="cupo-sub" style="color:#fbbf24;margin-top:6px">⭐ Carga eventual: no se descuenta del cupo</div>';
+    } else if (importe > 0 && importe > queda) {
       html += '<div class="cupo-alerta">⚠️ Esta carga supera el cupo del mes' + (queda > 0 ? ' por $ ' + _histFmtNum(importe - queda) : '') + '</div>';
     }
     box.innerHTML = html;
@@ -21353,10 +21441,11 @@ window.cupoModalActualizar = function(recargar) {
   var req = ++_CUPO_MODAL.req;
   box.innerHTML = '<div class="cupo-sub">Consultando cupo...</div>';
   // Se traen todas las cargas del período y se filtra por patente (el texto del móvil puede variar)
-  db.from('combustible').select('movil,importe,created_at').gte('created_at', per.desde + 'T00:00:00-03:00').then(function(res) {
+  db.from('combustible').select('movil,importe,created_at,eventual').gte('created_at', per.desde + 'T00:00:00-03:00').then(function(res) {
     if (req !== _CUPO_MODAL.req) return;
     if (res.error) { box.innerHTML = ''; return; }
     _CUPO_MODAL.usado = cupoUsado(movil, res.data || [], per);
+    _CUPO_MODAL.ev = cupoEventuales(movil, res.data || [], per);
     pintar();
   });
 };
