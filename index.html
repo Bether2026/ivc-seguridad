@@ -1193,7 +1193,7 @@ body::after { display: none; }
     flex-shrink: 0;
     backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
   }
-  .sidebar-logo { display: flex; align-items: center; gap: 12px; margin-bottom: 34px; }
+  .sidebar-logo { display: flex; align-items: center; gap: 12px; margin-bottom: 34px; flex-shrink: 0; }
   .sidebar-logo-icon {
     width: 44px; height: 44px;
     background: linear-gradient(135deg, var(--accent2), var(--accent));
@@ -1206,8 +1206,13 @@ body::after { display: none; }
   .sidebar-logo-text strong { font-size: 16px; font-weight: 800; display: block; letter-spacing: -.02em; }
   .sidebar-logo-text span { font-size: 11.5px; color: var(--text3); font-weight: 500; display: block; }
   .sidebar-dsg { font-style: normal; font-size: 9px; font-weight: 700; letter-spacing: .08em; background: rgba(124,176,255,.12); border: 1px solid rgba(124,176,255,.28); color: var(--accent3); border-radius: 4px; padding: 1px 5px; vertical-align: middle; }
-  .sidebar-nav { flex: 1; display: flex; flex-direction: column; gap: 3px; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
-  .sidebar-nav::-webkit-scrollbar { display: none; }
+  /* min-height:0 deja que la lista se achique dentro de la columna y aparezca el scroll */
+  .sidebar-nav { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 3px; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: rgba(124,176,255,.35) transparent; margin-right: -8px; padding-right: 4px; }
+  .sidebar-nav > .sidebar-item { flex-shrink: 0; }
+  .sidebar-nav::-webkit-scrollbar { width: 6px; }
+  .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
+  .sidebar-nav::-webkit-scrollbar-thumb { background: rgba(124,176,255,.35); border-radius: 6px; }
+  .sidebar-nav::-webkit-scrollbar-thumb:hover { background: rgba(124,176,255,.6); }
   .sidebar-item {
     display: flex; align-items: center; gap: 12px;
     padding: 12px 14px;
@@ -1227,7 +1232,7 @@ body::after { display: none; }
     box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
   }
   .sidebar-item svg { width: 18px; height: 18px; flex-shrink: 0; }
-  .sidebar-bottom { margin-top: auto; padding-top: 18px; border-top: 1px solid var(--border); }
+  .sidebar-bottom { margin-top: auto; padding-top: 18px; border-top: 1px solid var(--border); flex-shrink: 0; }
   .sidebar-user { font-size: 12px; color: var(--text3); margin-bottom: 10px; }
   .sidebar-user strong { display: block; font-size: 13px; color: var(--text); font-weight: 700; }
   .sidebar-clock { font-family: 'SF Mono', 'Courier New', monospace; font-size: 13px; font-weight: 700; letter-spacing: .06em; color: #a78bfa; padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(167,139,250,0.2); background: rgba(15,40,80,0.5); font-variant-numeric: tabular-nums; }
