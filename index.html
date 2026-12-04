@@ -2043,6 +2043,7 @@ body {
           <option value="Gerencia|TODOS">Gerencia ★</option>
           <option value="Responsable de turno|TODOS">Responsable de Turno ★</option>
           <option value="Jefe de departamento|TODOS">Jefe de departamento ★</option>
+          <option value="Jefe de departamento administrativo|TODOS">Jefe de departamento administrativo ★</option>
           <option value="Emergencias|TODOS">Emergencias ★</option>
         <option value="Administrador|ADMIN">Administrador del sistema ⚙️</option>
         <option value="Programaci&#xF3;n|TODOS">Programaci&#xF3;n ★</option>
@@ -2142,6 +2143,9 @@ body {
       </button>
       <button class="sidebar-item" onclick="goView('admin')" id="si-admin" style="display:none">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.3 3.6-6 8-6s8 2.7 8 6"/></svg> Admin
+      </button>
+      <button class="sidebar-item" onclick="goView('token')" id="si-token" style="display:none">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Autorizar ingreso
       </button>
       <button class="sidebar-item" onclick="goView('pdpu')" id="si-pdpu" style="display:none">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg> PD / PU
@@ -3742,6 +3746,22 @@ body {
         </div>
 
         <!-- VISTA PD / PU — sección independiente -->
+        <!-- VISTA: AUTORIZAR INGRESO (token 2FA) — Jefe de departamento administrativo -->
+        <div class="view" id="view-token">
+          <div class="page-header">
+            <h2><span style="margin-right:8px">🔐</span>Autorizar ingreso</h2>
+            <p>Generá un token para que un dispositivo nuevo pueda entrar a la app</p>
+          </div>
+          <div class="card" style="border-left:4px solid var(--accent2);margin-bottom:14px">
+            <div class="card-head">
+              <span class="card-lbl">🔐 Token 2FA — Autorizar dispositivo</span>
+              <button onclick="mostrarPINJefe()" style="font-size:11px;padding:5px 12px;border-radius:6px;border:1px solid var(--border2);background:var(--accent);color:white;font-family:var(--font);font-weight:700;cursor:pointer">Generar Token</button>
+            </div>
+            <div id="token-pin-display" style="font-size:12px;color:var(--text3);padding:4px 0">
+              Tocá "Generar Token" para crear un PIN de un solo uso. Expira en 15 minutos. La autorización del dispositivo dura 60 días.
+            </div>
+          </div>
+        </div>
         <div class="view" id="view-pdpu">
           <div class="page-header">
             <h2><span style="color:#a5b4fc;margin-right:8px">📋</span>Partes Diarios y Urgentes</h2>
@@ -5510,6 +5530,9 @@ body {
     <button class="nav-btn" onclick="goView('admin')" id="nb-admin" style="display:none">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.3 3.6-6 8-6s8 2.7 8 6"/><path d="M18 14l2 2 4-4" stroke-width="2"/></svg><span>Admin</span>
     </button>
+    <button class="nav-btn" onclick="goView('token')" id="nb-token" style="display:none">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>Ingreso</span>
+    </button>
     <button class="nav-btn" onclick="goView('pdpu')" id="nb-pdpu" style="display:none">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/></svg><span>PD/PU</span>
     </button>
@@ -6174,6 +6197,7 @@ body {
         <label class="form-check"><input type="checkbox" class="not-puesto-cb" value="Gerencia"> Gerencia</label>
         <label class="form-check"><input type="checkbox" class="not-puesto-cb" value="Responsable de turno"> Responsable de turno</label>
         <label class="form-check"><input type="checkbox" class="not-puesto-cb" value="Jefe de departamento"> Jefe de departamento</label>
+        <label class="form-check"><input type="checkbox" class="not-puesto-cb" value="Jefe de departamento administrativo"> Jefe de departamento administrativo</label>
         <label class="form-check"><input type="checkbox" class="not-puesto-cb" value="Emergencias"> Emergencias</label>
       </div>
     </div>
@@ -6792,7 +6816,7 @@ body {
           <option>Base Castañares</option><option>Obrador Savio</option><option>CAV</option>
           <option>Necochea</option><option>Complejo Orma</option><option>Padre Mugica</option>
           <option>Administración</option><option>Gerencia</option>
-          <option>Responsable de turno</option><option>Jefe de departamento</option>
+          <option>Responsable de turno</option><option>Jefe de departamento</option><option>Jefe de departamento administrativo</option>
           <option>Emergencias</option><option>Choferes</option>
         </select>
       </div>
@@ -8347,7 +8371,7 @@ function renderNovCard(n) {
   else if (n.relevancia === 'Alta') h += '<span class="badge b-yellow">ALTA</span>';
   else {
     // Para roles de supervisión: mostrar estado de clasificación (Normal o sin clasificar)
-    var ROLES_SUP = ['Gerencia','PC','Administrador','Administración','Responsable de turno','Jefe de departamento'];
+    var ROLES_SUP = ['Gerencia','PC','Administrador','Administración','Responsable de turno','Jefe de departamento', 'Jefe de departamento administrativo'];
     if (USER && (ROLES_SUP.indexOf(USER.puesto) >= 0 || USER.rol === 'ADMIN')) {
       var tienePDPU = n.nro_pd || n.nro_pu;
       if (!tienePDPU) {
@@ -8386,7 +8410,7 @@ function renderNovCard(n) {
   }
 
   // Informe administrativo — solo lectura para roles de gestión
-  var ROLES_INFORME = ['Gerencia','PC','Administrador','Administración','Responsable de turno','Jefe de departamento','Programación'];
+  var ROLES_INFORME = ['Gerencia','PC','Administrador','Administración','Responsable de turno','Jefe de departamento', 'Jefe de departamento administrativo','Programación'];
   if (USER && (ROLES_INFORME.indexOf(USER.puesto) >= 0 || USER.rol === 'ADMIN')) {
     var contenedorInforme = 'inf-' + n.id;
     h += '<div id="' + contenedorInforme + '" style="margin-bottom:10px"></div>';
@@ -8482,14 +8506,14 @@ function renderNovCard(n) {
   h += 'style="flex:1;padding:9px;background:rgba(37,99,235,0.12);border:1px solid rgba(37,99,235,0.3);border-radius:8px;color:var(--accent3);font-size:12px;font-weight:700;cursor:pointer;font-family:var(--font)">';
   h += '+ Agregar actualización al seguimiento</button>';
   // Botón editar asunto — exclusivo Administración (unificar criterios para agrupar)
-  if (USER && (USER.puesto === 'Administración' || USER.puesto === 'Programaci\xF3n')) {
+  if (USER && (USER.puesto === 'Administración' || USER.puesto === 'Jefe de departamento administrativo' || USER.puesto === 'Programaci\xF3n')) {
     h += '<button onclick="event.stopPropagation();abrirEditarAsuntoNovedad(\'' + n.id + '\',\'' + (n.asunto || '').replace(/'/g, "\\'") + '\')" ';
     h += 'style="padding:9px 12px;background:rgba(168,85,247,0.1);border:1px solid rgba(168,85,247,0.3);border-radius:8px;color:#c084fc;font-size:11px;font-weight:700;cursor:pointer;font-family:var(--font);white-space:nowrap">';
     h += '✏️ Editar asunto';
     h += '</button>';
   }
   // Botón cargar informe — solo para gestión/admin
-  var ROLES_ADM_NOV = ['Administración', 'Administrador', 'Programaci\xF3n'];
+  var ROLES_ADM_NOV = ['Administración', 'Jefe de departamento administrativo', 'Administrador', 'Programaci\xF3n'];
   if (USER && (ROLES_ADM_NOV.indexOf(USER.puesto) >= 0 || USER.rol === 'ADMIN')) {
     var tieneInforme = n.texto_informe || n.nro_pd || n.nro_pu;
     h += '<button onclick="abrirCargarInforme(\'' + n.id + '\')" ';
@@ -8636,6 +8660,23 @@ function fechaCorta(dateStr) {
   var mm = String(argDate.getUTCMonth() + 1).padStart(2, '0');
   var dd = String(argDate.getUTCDate()).padStart(2, '0');
   return yyyy + '-' + mm + '-' + dd;
+}
+// Token 2FA desde la sección "Autorizar ingreso" (Jefe de departamento administrativo)
+var PUESTOS_AUTORIZAN_INGRESO = ['Jefe de departamento administrativo'];
+function mostrarPINJefe() {
+  if (!window.USER || PUESTOS_AUTORIZAN_INGRESO.indexOf(USER.puesto) < 0) { toast('Sin permiso', 'err'); return; }
+  var el = document.getElementById('token-pin-display');
+  if (el) el.innerHTML = '<span class="spinner"></span>';
+  generarPINUnico().then(function(pin) {
+    if (!el) return;
+    el.innerHTML = '<div style="display:flex;flex-direction:column;gap:10px;margin-top:8px">'
+      + '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">'
+      + '<div style="font-size:28px;font-weight:900;font-family:monospace;letter-spacing:8px;color:var(--accent3)">' + pin + '</div>'
+      + '<button onclick="mostrarPINJefe()" style="padding:5px 12px;font-size:11px;background:rgba(37,99,235,0.15);border:1px solid rgba(37,99,235,0.4);border-radius:8px;color:var(--accent3);font-family:var(--font);font-weight:700;cursor:pointer">Nuevo PIN</button>'
+      + '</div>'
+      + '<div style="font-size:11px;color:var(--text3);line-height:1.6;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.25);border-radius:8px;padding:8px 10px">Pasale este PIN a la persona que quiere ingresar. Es de un solo uso y vence en 15 minutos.</div>'
+      + '</div>';
+  }).catch(function() { if (el) el.textContent = 'No se pudo generar el token. Probá de nuevo.'; });
 }
 function mostrarPINAdmin() {
   return _mostrarPINAdmin.apply(this, arguments);
@@ -8969,7 +9010,7 @@ function _verificar2FA() {
 function verificarAccesoDispositivo(puesto, callbackOk) {
   window._2fa_puesto = puesto;
   // Solo Gerencia y Administrador entran sin 2FA
-  var exemptRoles = ['Administrador', 'Gerencia', 'PC'];
+  var exemptRoles = ['Administrador', 'Gerencia', 'PC', 'Jefe de departamento administrativo'];
   if (exemptRoles.indexOf(puesto) !== -1) {
     callbackOk();
     return;
@@ -9465,6 +9506,7 @@ var EMAILS_AUTH = {
   'Gerencia': 'gerencia@ivc.local',
   'Responsable de turno': 'responsabledeturno@ivc.local',
   'Jefe de departamento': 'jefededepartamento@ivc.local',
+  'Jefe de departamento administrativo': 'jefededepartamentoadministrativo@ivc.local',
   'Emergencias': 'emergencias@ivc.local',
   'Administrador': 'administrador@ivc.local',
   'Programaci\u00f3n': 'programacion@ivc.local',
@@ -9959,15 +10001,15 @@ function openOv(id) {
   // Empujar estado al historial para que el botón "atrás" del celular cierre el overlay
   // en vez de salir de la app
   history.pushState({ overlay: id }, '');
-  var ROLES_ADM = ['Administración', 'Administrador', 'Programaci\xF3n']; // Solo estos ven la sección de informe (PD/PU)
-  var ROLES_GESTION_PUESTO = ['Administración', 'Administrador', 'Gerencia', 'PC', 'Jefe de departamento', 'Responsable de turno', 'Emergencias', 'Programaci\xF3n']; // Estos pueden cargar en nombre de otro puesto
+  var ROLES_ADM = ['Administración', 'Jefe de departamento administrativo', 'Administrador', 'Programaci\xF3n']; // Solo estos ven la sección de informe (PD/PU)
+  var ROLES_GESTION_PUESTO = ['Administración', 'Administrador', 'Gerencia', 'PC', 'Jefe de departamento', 'Jefe de departamento administrativo', 'Responsable de turno', 'Emergencias', 'Programaci\xF3n']; // Estos pueden cargar en nombre de otro puesto
   var esAdm = ROLES_ADM.includes(USER ? USER.puesto : '') || (USER && USER.rol === 'ADMIN');
   var esGestionPuesto = ROLES_GESTION_PUESTO.includes(USER ? USER.puesto : '') || (USER && USER.rol === 'ADMIN');
   if (id === 'ov-nov') {
     if ($('n-puesto-wrap'))   $('n-puesto-wrap').style.display  = esGestionPuesto ? 'block' : 'none';
     if ($('n-informe-wrap'))  $('n-informe-wrap').style.display = 'none'; // PD/PU
     // Opción "Otro" para Administración, Administrador y Responsable de turno
-    var _puedeOtroPuesto = ['Administración', 'Administrador', 'Responsable de turno', 'Jefe de departamento'].indexOf(USER ? USER.puesto : '') >= 0 || (USER && USER.rol === 'ADMIN');
+    var _puedeOtroPuesto = ['Administración', 'Administrador', 'Responsable de turno', 'Jefe de departamento', 'Jefe de departamento administrativo'].indexOf(USER ? USER.puesto : '') >= 0 || (USER && USER.rol === 'ADMIN');
     var _optOtro = document.getElementById('n-puesto-otro-opt');
     var _txtOtro = document.getElementById('n-puesto-otro-txt');
     if (_optOtro) _optOtro.style.display = _puedeOtroPuesto ? '' : 'none';
@@ -10086,7 +10128,7 @@ function _doLogin() {
             if (sbPuesto) sbPuesto.textContent = puesto;
             initApp();
             // Digest: registrar apertura y mostrar novedades relevantes si hay
-            var DIGEST_ROLES = ['Gerencia','PC','Administrador','Administración','Responsable de turno','Jefe de departamento'];
+            var DIGEST_ROLES = ['Gerencia','PC','Administrador','Administración','Responsable de turno','Jefe de departamento', 'Jefe de departamento administrativo'];
             if (DIGEST_ROLES.indexOf(puesto) >= 0 || rol === 'ADMIN') {
               var _prevOpen = registrarAperturaApp(puesto);
               if (_prevOpen) {
@@ -10146,7 +10188,7 @@ function initApp() {
   // Puestos operativos: solo ven Panel, Fichaje, Novedades, C.Objetivo
   // Choferes solo lo ven: Administración, Administrador, Gerencia, Emergencias, RT, Jefe, Choferes
   var CAN_SEE_CHOFERES = ['Administración', 'Administrador', 'Gerencia', 'PC', 'Emergencias',
-    'Responsable de turno', 'Jefe de departamento', 'Choferes'];
+    'Responsable de turno', 'Jefe de departamento', 'Jefe de departamento administrativo', 'Choferes'];
   var nbCh = document.getElementById('nb-choferes');
   var siCh = document.getElementById('si-choferes');
   if (!CAN_SEE_CHOFERES.includes(USER.puesto) && USER.rol !== 'ADMIN' && USER.rol !== 'TODOS') {
@@ -10157,7 +10199,7 @@ function initApp() {
   // La visibilidad de todas las secciones la maneja aplicarPermisosAlLogin()
   // No hardcodear displays acá para no sobreescribir los permisos configurados
   var sel = $('f-sel');
-  var ROLES_GESTION_FICH = ['Administración', 'Administrador', 'Gerencia', 'PC', 'Jefe de departamento', 'Responsable de turno', 'Emergencias', 'Programaci\xF3n'];
+  var ROLES_GESTION_FICH = ['Administración', 'Administrador', 'Gerencia', 'PC', 'Jefe de departamento', 'Jefe de departamento administrativo', 'Responsable de turno', 'Emergencias', 'Programaci\xF3n'];
   var esGestionFich = ROLES_GESTION_FICH.includes(USER.puesto) || USER.rol === 'ADMIN';
 
   // Label del campo: puestos comunes ven "Tu nombre", gestión ve "Agente"
@@ -10206,12 +10248,12 @@ function initApp() {
   if ($('si-precintos')) $('si-precintos').style.display = _puedePrecintos ? 'flex' : 'none';
   if ($('nb-precintos')) $('nb-precintos').style.display = _puedePrecintos ? 'flex' : 'none';
   // Informe Diario — exclusivo Administración y Administrador del sistema
-  var _puedeInforme = ['Administración', 'Administrador', 'Programaci\xF3n'].indexOf(USER.puesto) >= 0 || (USER.rol === 'ADMIN');
+  var _puedeInforme = ['Administración', 'Jefe de departamento administrativo', 'Administrador', 'Programaci\xF3n'].indexOf(USER.puesto) >= 0 || (USER.rol === 'ADMIN');
   if ($('si-informediario')) $('si-informediario').style.display = _puedeInforme ? 'flex' : 'none';
   if ($('nb-informediario')) $('nb-informediario').style.display = _puedeInforme ? 'flex' : 'none';
   var canSeeGPS = ['Gerencia', 'PC', 'Administrador'].includes(USER.puesto);
   if ($('tab-gps')) $('tab-gps').style.display = canSeeGPS ? 'flex' : 'none';
-  var canSeeImpRuta = (USER.rol === 'ADMIN' || ['Administrador', 'Administración', 'Gerencia', 'PC', 'Responsable de turno'].indexOf(USER.puesto) >= 0);
+  var canSeeImpRuta = (USER.rol === 'ADMIN' || ['Administrador', 'Administración', 'Jefe de departamento administrativo', 'Gerencia', 'PC', 'Responsable de turno'].indexOf(USER.puesto) >= 0);
   if ($('tab-imprimir-ruta')) $('tab-imprimir-ruta').style.display = canSeeImpRuta ? 'flex' : 'none';
   // Historial de móviles/choferes — Gerencia, Emergencias y Administrador del sistema
   if ($('tab-historial-chof')) $('tab-historial-chof').style.display = histChof_puedeVer() ? 'flex' : 'none';
@@ -10221,7 +10263,7 @@ function initApp() {
   if ($('si-relevamiento')) $('si-relevamiento').style.display = canSeeRelev ? 'block' : 'none';
   if ($('nb-relevamiento')) $('nb-relevamiento').style.display = canSeeRelev ? 'flex' : 'none';
   // Relevamiento RB: Rodrigo Bueno, Gerencia, Administrador
-  var _esGerAdmin = ['Gerencia', 'PC', 'Administrador', 'Jefe de departamento'].indexOf(USER.puesto) >= 0 || USER.rol === 'ADMIN';
+  var _esGerAdmin = ['Gerencia', 'PC', 'Administrador', 'Jefe de departamento', 'Jefe de departamento administrativo'].indexOf(USER.puesto) >= 0 || USER.rol === 'ADMIN';
   // Rodrigo Bueno: solo ve su módulo
   var canSeeRelevRB = ['Rodrigo Bueno', 'Rodrigo bueno'].indexOf(USER.puesto) >= 0;
   if ($('si-relev-rb')) $('si-relev-rb').style.display = canSeeRelevRB ? 'flex' : 'none';
@@ -10236,7 +10278,7 @@ function initApp() {
   // Gerencia / Administrador: ven "Barrios" (selector unificado)
   var canSeeBarrios = _esGerAdmin;
   // Clima: solo Gerencia, PC y Administrador (NO Jefe de departamento)
-  var canSeeClima = ['Gerencia', 'PC', 'Administrador', 'Responsable de turno', 'Jefe de departamento'].indexOf(USER.puesto) >= 0 || USER.rol === 'ADMIN';
+  var canSeeClima = ['Gerencia', 'PC', 'Administrador', 'Responsable de turno', 'Jefe de departamento', 'Jefe de departamento administrativo'].indexOf(USER.puesto) >= 0 || USER.rol === 'ADMIN';
   if ($('si-barrios')) $('si-barrios').style.display = canSeeBarrios ? 'flex' : 'none';
   if ($('nb-barrios')) $('nb-barrios').style.display = canSeeBarrios ? 'flex' : 'none';
   if ($('si-clima-ctrl')) $('si-clima-ctrl').style.display = canSeeClima ? 'flex' : 'none';
@@ -10268,13 +10310,13 @@ function initApp() {
     if (typeof GPS_REFRESH_INTERVAL !== 'undefined' && GPS_REFRESH_INTERVAL) { clearInterval(GPS_REFRESH_INTERVAL); GPS_REFRESH_INTERVAL = null; }
   }
   if (canSeeGPS) startGPSRefresh();
-  var isAdminUser = ['Administración', 'Administrador', 'Gerencia', 'PC', 'Jefe de departamento'].includes(USER.puesto) || USER.rol === 'ADMIN';
+  var isAdminUser = ['Administración', 'Administrador', 'Gerencia', 'PC', 'Jefe de departamento', 'Jefe de departamento administrativo'].includes(USER.puesto) || USER.rol === 'ADMIN';
   // Roles que pueden ver licencias y elegir puesto manualmente
-  var ROLES_GESTION = ['Administración', 'Administrador', 'Gerencia', 'PC', 'Jefe de departamento', 'Responsable de turno', 'Emergencias', 'Programación'];
+  var ROLES_GESTION = ['Administración', 'Administrador', 'Gerencia', 'PC', 'Jefe de departamento', 'Jefe de departamento administrativo', 'Responsable de turno', 'Emergencias', 'Programación'];
   var esGestion = ROLES_GESTION.includes(USER.puesto) || USER.rol === 'ADMIN';
   if ($('tab-licencias')) $('tab-licencias').style.display = esGestion ? 'block' : 'none';
   // Historial de fichaje — solo Administración y Administrador
-  var _puedeHistFich = ['Administración', 'Administrador', 'Gerencia', 'PC', 'Responsable de turno', 'Emergencias', 'Jefe de departamento'].indexOf(USER.puesto) >= 0 || USER.rol === 'ADMIN';
+  var _puedeHistFich = ['Administración', 'Administrador', 'Gerencia', 'PC', 'Responsable de turno', 'Emergencias', 'Jefe de departamento', 'Jefe de departamento administrativo'].indexOf(USER.puesto) >= 0 || USER.rol === 'ADMIN';
   if ($('tab-historial-fich')) $('tab-historial-fich').style.display = _puedeHistFich ? 'block' : 'none';
   if ($('f-puesto-wrap')) $('f-puesto-wrap').style.display = esGestion ? 'block' : 'none';
   if ($('dash-card-licencias')) $('dash-card-licencias').style.display = esGestion ? 'block' : 'none';
@@ -10284,7 +10326,7 @@ function initApp() {
     if (siAdm) siAdm.style.display = 'flex';
   }
   // PD/PU visible para Administración, Administrador, Programación y Gerencia
-  var _puedePdpu = ['Administración','Administrador','Programación','Gerencia', 'PC'].includes(USER.puesto) || USER.rol === 'ADMIN';
+  var _puedePdpu = ['Administración', 'Jefe de departamento administrativo','Administrador','Programación','Gerencia', 'PC'].includes(USER.puesto) || USER.rol === 'ADMIN';
   var siPdpu = document.getElementById('si-pdpu');
   var nbPdpu = document.getElementById('nb-pdpu');
   if (siPdpu) siPdpu.style.display = _puedePdpu ? 'flex' : 'none';
@@ -10292,6 +10334,10 @@ function initApp() {
   // Horas Reales visible solo para Gerencia (lectura completa, sin editar admin)
   var siHoras = document.getElementById('si-horas');
   if (siHoras) siHoras.style.display = (USER.puesto === 'Gerencia') ? 'flex' : 'none';
+  // Autorizar ingreso (token 2FA): Jefe de departamento administrativo
+  var _puedeToken = PUESTOS_AUTORIZAN_INGRESO.indexOf(USER.puesto) >= 0;
+  if ($('si-token')) $('si-token').style.display = _puedeToken ? 'flex' : 'none';
+  if ($('nb-token')) $('nb-token').style.display = _puedeToken ? 'flex' : 'none';
   // Admin sees all sections like TODOS
   if ((USER.rol === 'ADMIN' || USER.rol === 'TODOS') && USER.puesto !== 'PC') {
     var allNavBtns = ['nb-fichaje', 'nb-novedades', 'nb-objetivos', 'nb-choferes', 'nb-agenda'];
@@ -10763,13 +10809,13 @@ function toggleAreaOtro(val) {
 
 // Botones admin para inventario
 function adminEditBtnInv(tabla, id) {
-  var puedeEditar = USER && (USER.rol === 'ADMIN' || ['Administración','Gerencia', 'PC','Jefe de departamento'].indexOf(USER.puesto) >= 0);
+  var puedeEditar = USER && (USER.rol === 'ADMIN' || ['Administración','Gerencia', 'PC','Jefe de departamento', 'Jefe de departamento administrativo'].indexOf(USER.puesto) >= 0);
   if (!puedeEditar) return '';
   return '<button onclick="event.stopPropagation();toast(\'Edici\u00F3n disponible desde el panel admin\')" style="padding:4px 10px;border-radius:6px;border:1px solid rgba(59,130,246,.3);background:rgba(59,130,246,.08);color:#93c5fd;font-family:var(--font);font-size:11px;cursor:pointer">&#x270E; Editar</button>';
 }
 
 function adminDelBtnInv(tabla, id, label) {
-  var puedeEditar = USER && (USER.rol === 'ADMIN' || ['Administración','Gerencia', 'PC','Jefe de departamento'].indexOf(USER.puesto) >= 0);
+  var puedeEditar = USER && (USER.rol === 'ADMIN' || ['Administración','Gerencia', 'PC','Jefe de departamento', 'Jefe de departamento administrativo'].indexOf(USER.puesto) >= 0);
   if (!puedeEditar) return '';
   return '<button onclick="event.stopPropagation();eliminarMovInv(' + id + ',\'' + label + '\')" style="padding:4px 10px;border-radius:6px;border:1px solid rgba(239,68,68,.3);background:rgba(239,68,68,.08);color:#fca5a5;font-family:var(--font);font-size:11px;cursor:pointer">&#x1F5D1; Eliminar</button>';
 }
@@ -10834,7 +10880,7 @@ function renderInventario(data) {
     return;
   }
 
-  var puedeVerTodos = (USER && USER.rol === 'ADMIN') || (USER && ['Administración','Gerencia', 'PC','Jefe de departamento','Responsable de turno','Emergencias'].indexOf(USER.puesto) >= 0);
+  var puedeVerTodos = (USER && USER.rol === 'ADMIN') || (USER && ['Administración','Gerencia', 'PC','Jefe de departamento', 'Jefe de departamento administrativo','Responsable de turno','Emergencias'].indexOf(USER.puesto) >= 0);
 
   var html = '';
   filtrado.forEach(function(m) {
@@ -10863,7 +10909,7 @@ function loadInventario() {
   if (!list) return;
   list.innerHTML = '<div class="empty"><div class="icon"><span class="spinner"></span></div></div>';
 
-  var puedeVerTodos = (USER && USER.rol === 'ADMIN') || (USER && ['Administración','Gerencia', 'PC','Jefe de departamento','Responsable de turno','Emergencias'].indexOf(USER.puesto) >= 0);
+  var puedeVerTodos = (USER && USER.rol === 'ADMIN') || (USER && ['Administración','Gerencia', 'PC','Jefe de departamento', 'Jefe de departamento administrativo','Responsable de turno','Emergencias'].indexOf(USER.puesto) >= 0);
 
   var query = db.from('inventario').select('*').order('id', { ascending: false }).limit(200);
   if (!puedeVerTodos) query = query.eq('puesto', USER.puesto);
@@ -11254,7 +11300,7 @@ function toggleCatOtro(val) {
 }
 
 function irAPendientes() {
-  var esPuestoComun = USER && !(['Administración','Administrador','Gerencia', 'PC','Jefe de departamento','Responsable de turno','Emergencias'].indexOf(USER.puesto) >= 0) && USER.rol !== 'ADMIN';
+  var esPuestoComun = USER && !(['Administración','Administrador','Gerencia', 'PC','Jefe de departamento', 'Jefe de departamento administrativo','Responsable de turno','Emergencias'].indexOf(USER.puesto) >= 0) && USER.rol !== 'ADMIN';
   if (esPuestoComun) {
     // Barrio propio → ir directo
     goView('pendientes');
@@ -11675,7 +11721,7 @@ function renderPendientes(data) {
 function loadPendientes() {
   var list = document.getElementById('pend-list'); if (!list) return;
   list.innerHTML = '<div class="empty"><div class="icon"><span class="spinner"></span></div></div>';
-  var esGestion = USER && (USER.rol === 'ADMIN' || ['Administración','Gerencia', 'PC','Jefe de departamento','Responsable de turno','Emergencias'].indexOf(USER.puesto) >= 0);
+  var esGestion = USER && (USER.rol === 'ADMIN' || ['Administración','Gerencia', 'PC','Jefe de departamento', 'Jefe de departamento administrativo','Responsable de turno','Emergencias'].indexOf(USER.puesto) >= 0);
   var wrap = document.getElementById('pend-btn-nuevo-wrap'); if (wrap) wrap.style.display = esGestion ? 'block' : 'none';
   var query = db.from('puntos_criticos').select('id,barrio,manzana,titulo,direccion,categoria,prioridad,descripcion,controles_dia,foto_inicial,estado,creado_por,fecha_creacion,edicion_habilitada,edicion_datos_habilitada,fecha_resolucion').order('prioridad', { ascending: true }).order('id', { ascending: false });
   // Si vino desde el selector de barrio, aplicar ese filtro
@@ -11723,7 +11769,7 @@ function verPunto(id) {
   var punto = _PEND_DATA.find(function(p) { return p.id === id; }); if (!punto) return;
   CTRL_PUNTO_ID = id;
   var pr = pendPrioStyle(punto.prioridad || 'media');
-  var esGestion = USER && (USER.rol === 'ADMIN' || ['Administración','Gerencia', 'PC','Jefe de departamento','Responsable de turno'].indexOf(USER.puesto) >= 0);
+  var esGestion = USER && (USER.rol === 'ADMIN' || ['Administración','Gerencia', 'PC','Jefe de departamento', 'Jefe de departamento administrativo','Responsable de turno'].indexOf(USER.puesto) >= 0);
   document.getElementById('pd-titulo').textContent = punto.titulo;
   document.getElementById('pd-info').innerHTML =
     '<div style="background:var(--bg3);border-radius:10px;padding:12px;margin-bottom:10px">' +
@@ -15668,7 +15714,7 @@ function loadAgenda() {
 }
 // ── Acciones de Agenda (estado + editar/suprimir) — solo Administración/Administrador ──
 function _puedeGestionAgenda() {
-  return ['Administración', 'Administrador'].indexOf(USER.puesto) >= 0 || USER.rol === 'ADMIN';
+  return ['Administración', 'Jefe de departamento administrativo', 'Administrador'].indexOf(USER.puesto) >= 0 || USER.rol === 'ADMIN';
 }
 function _agendaAccionesHTML(op, fecha) {
   // fecha: string 'YYYY-MM-DD' cuando se llama desde vista semanal/proxima (estado por fecha)
@@ -16248,7 +16294,7 @@ function _loadDash() {
           // Pendientes: puntos críticos activos del barrio del usuario
           (function() {
             var qPuntos = db.from('puntos_criticos').select('id', { count: 'exact', head: true }).eq('estado', 'activo');
-            var esPuestoComun = USER && USER.puesto && !(['Administración','Administrador','Gerencia', 'PC','Jefe de departamento','Responsable de turno','Emergencias'].indexOf(USER.puesto) >= 0) && USER.rol !== 'ADMIN';
+            var esPuestoComun = USER && USER.puesto && !(['Administración','Administrador','Gerencia', 'PC','Jefe de departamento', 'Jefe de departamento administrativo','Responsable de turno','Emergencias'].indexOf(USER.puesto) >= 0) && USER.rol !== 'ADMIN';
             if (esPuestoComun) qPuntos = qPuntos.eq('barrio', USER.puesto);
             qPuntos.then(function(rp) {
               var el = document.getElementById('d-pend');
@@ -16468,12 +16514,12 @@ function _renderFichajeRow(fr, canSeeGeo) {
   h += '<button data-fid="' + fr.id + '" data-fagente="' + fr.agente.replace(/"/g, '').replace(/'/g, '') + '" data-fpuesto="' + (fr.puesto||'').replace(/"/g, '').replace(/'/g, '') + '" onclick="var b=this;abrirTrasladoPuesto(b.getAttribute(\'data-fid\'),b.getAttribute(\'data-fagente\'),b.getAttribute(\'data-fpuesto\'))" style="flex-shrink:0;padding:4px 8px;background:transparent;border:1px solid rgba(99,102,241,.35);border-radius:6px;color:#a5b4fc;font-size:10px;font-weight:700;cursor:pointer;font-family:var(--font)" title="Trasladar a otro puesto">🔁</button>';
   h += '<button data-fid="' + fr.id + '" data-fnombre="' + fr.agente.replace(/"/g, '').replace(/'/g, '') + '" onclick="var b=this;marcarSalidaDirecta(b.getAttribute(\'data-fid\'),b.getAttribute(\'data-fnombre\'))" style="flex-shrink:0;padding:4px 10px;background:transparent;border:1px solid rgba(239,68,68,0.4);border-radius:6px;color:#f87171;font-size:10px;font-weight:700;cursor:pointer;font-family:var(--font);white-space:nowrap">Salida</button>';
   // Botón "No fichó salida" — Administración, Administrador y Programación
-  var _puedeNoFicho = ['Administración', 'Administrador', 'Programaci\xF3n'].indexOf(USER.puesto) >= 0 || USER.rol === 'ADMIN';
+  var _puedeNoFicho = ['Administración', 'Jefe de departamento administrativo', 'Administrador', 'Programaci\xF3n'].indexOf(USER.puesto) >= 0 || USER.rol === 'ADMIN';
   if (_puedeNoFicho) {
     h += '<button data-fid="' + fr.id + '" data-fnombre="' + fr.agente.replace(/"/g, '').replace(/'/g, '') + '" onclick="var b=this;marcarNoFichoSalida(b.getAttribute(\'data-fid\'),b.getAttribute(\'data-fnombre\'))" style="flex-shrink:0;padding:4px 8px;background:rgba(120,113,108,0.12);border:1px solid rgba(168,162,158,0.4);border-radius:6px;color:#d6d3d1;font-size:10px;font-weight:700;cursor:pointer;font-family:var(--font);white-space:nowrap" title="Cerrar sin sumar horas (el agente olvidó fichar salida)">No fichó salida</button>';
   }
   // Observaciones y Tramite — Administración, Administrador, Responsable de turno y Programación
-  var _puedeObsTramite = ['Administración', 'Administrador', 'Responsable de turno', 'Programaci\xF3n'].indexOf(USER.puesto) >= 0 || USER.rol === 'ADMIN';
+  var _puedeObsTramite = ['Administración', 'Jefe de departamento administrativo', 'Administrador', 'Responsable de turno', 'Programaci\xF3n'].indexOf(USER.puesto) >= 0 || USER.rol === 'ADMIN';
   if (_puedeObsTramite) {
     var _tieneObs = fr.observaciones && fr.observaciones.trim();
     h += '<button data-fid="' + fr.id + '" data-fnombre="' + fr.agente.replace(/"/g, '').replace(/'/g, '') + '" data-fobs="' + (fr.observaciones||'').replace(/"/g, '&quot;').replace(/'/g, '&#39;') + '" onclick="var b=this;abrirObsFichaje(b.getAttribute(\'data-fid\'),b.getAttribute(\'data-fnombre\'),b.getAttribute(\'data-fobs\'))" style="flex-shrink:0;padding:4px 8px;background:' + (_tieneObs ? 'rgba(59,130,246,0.15)' : 'transparent') + ';border:1px solid rgba(59,130,246,.35);border-radius:6px;color:#93c5fd;font-size:10px;font-weight:700;cursor:pointer;font-family:var(--font)" title="' + (_tieneObs ? 'Ver/editar observacion' : 'Agregar observacion') + '">' + (_tieneObs ? '📝' : '📋') + '</button>';
@@ -16539,7 +16585,7 @@ function _loadFichajes() {
           document.getElementById('f-count').textContent = list.length + ' activo' + (list.length !== 1 ? 's' : '');
           canSeeGeo = ['Gerencia', 'PC', 'Administrador'].includes(USER.puesto);
           // Roles de gestión ven todos los puestos agrupados; el resto ve solo el suyo (sin agrupar)
-          var ROLES_VEN_TODO_FICH = ['Administración', 'Gerencia', 'PC', 'Jefe de departamento', 'Responsable de turno', 'Emergencias', 'Programación'];
+          var ROLES_VEN_TODO_FICH = ['Administración', 'Gerencia', 'PC', 'Jefe de departamento', 'Jefe de departamento administrativo', 'Responsable de turno', 'Emergencias', 'Programación'];
           var agruparPorPuesto = ROLES_VEN_TODO_FICH.indexOf(USER.puesto) >= 0 || USER.rol === 'ADMIN';
           if (!list.length) {
             document.getElementById('f-list').innerHTML = '<div class="empty"><p>Sin agentes fichados</p></div>';
@@ -16935,7 +16981,7 @@ function _doEntrada() {
           };
         case 4:
           fsel = document.getElementById('f-puesto-sel');
-          fichPuesto = ['Administración', 'Administrador', 'Gerencia', 'PC', 'Jefe de departamento', 'Responsable de turno', 'Emergencias'].includes(USER.puesto) && fsel && fsel.value ? fsel.value : USER.puesto;
+          fichPuesto = ['Administración', 'Administrador', 'Gerencia', 'PC', 'Jefe de departamento', 'Jefe de departamento administrativo', 'Responsable de turno', 'Emergencias'].includes(USER.puesto) && fsel && fsel.value ? fsel.value : USER.puesto;
           payload = {
             agente: SEL_AGENT,
             puesto: fichPuesto,
@@ -17172,7 +17218,7 @@ function cargarMasNovedades() {
 
 function loadNovedades() {
   // Mostrar filtros de relevancia para roles con acceso, independientemente del tab
-  var CAN_SEE_RF = ['Gerencia','PC','Administrador','Administración','Responsable de turno','Jefe de departamento'];
+  var CAN_SEE_RF = ['Gerencia','PC','Administrador','Administración','Responsable de turno','Jefe de departamento', 'Jefe de departamento administrativo'];
   var relevFiltros = document.getElementById('nov-relev-filtros');
   if (relevFiltros && window.USER && (CAN_SEE_RF.indexOf(USER.puesto) >= 0 || USER.rol === 'ADMIN')) {
     if (CUR_NOV_TAB !== 'historial') relevFiltros.style.display = 'flex';
@@ -17251,7 +17297,7 @@ function novTab(tab, btn) {
     if (searchBox && searchBox.parentElement) searchBox.parentElement.style.display = 'block';
     if (histPanel) histPanel.style.display = 'none';
     // Mostrar filtros solo para roles con acceso a relevancia
-    var CAN_SEE = ['Gerencia','PC','Administrador','Administración','Responsable de turno','Jefe de departamento'];
+    var CAN_SEE = ['Gerencia','PC','Administrador','Administración','Responsable de turno','Jefe de departamento', 'Jefe de departamento administrativo'];
     if (relevFiltros && window.USER && (CAN_SEE.indexOf(USER.puesto) >= 0 || USER.rol === 'ADMIN')) {
       relevFiltros.style.display = 'flex';
     }
@@ -17392,7 +17438,7 @@ function _saveNov() {
             puesto: (function() {
               var sel = document.getElementById('n-puesto-sel');
               var selVal = sel ? sel.value : '';
-              if (['Administración', 'Administrador', 'Gerencia', 'PC', 'Jefe de departamento'].includes(USER.puesto) && selVal) {
+              if (['Administración', 'Administrador', 'Gerencia', 'PC', 'Jefe de departamento', 'Jefe de departamento administrativo'].includes(USER.puesto) && selVal) {
                 if (selVal === '__otro__') {
                   var txt = document.getElementById('n-puesto-otro-txt');
                   return (txt && txt.value.trim()) ? txt.value.trim() : USER.puesto;
@@ -17657,7 +17703,7 @@ async function abrirIniciarRecorrido() {
   var sel = document.getElementById('o-agente');
   if (sel) {
     sel.innerHTML = '<option value="">— Seleccionar agente —</option>';
-    var ROLES_VEN_TODOS_AGENTES_OBJ = ['Administración', 'Administrador', 'Gerencia', 'PC', 'Jefe de departamento', 'Responsable de turno'];
+    var ROLES_VEN_TODOS_AGENTES_OBJ = ['Administración', 'Administrador', 'Gerencia', 'PC', 'Jefe de departamento', 'Jefe de departamento administrativo', 'Responsable de turno'];
     if (ROLES_VEN_TODOS_AGENTES_OBJ.indexOf(USER.puesto) >= 0 || USER.rol === 'ADMIN') {
       // Roles de gestion ven el listado completo de agentes
       AGENTES.slice().sort().forEach(function(nombre) {
@@ -17695,7 +17741,7 @@ async function saveObj() {
   if (!agente) { toast('Seleccioná el agente', 'err'); return; }
   if (!desc) { toast('Ingresá el lugar / ubicación', 'err'); return; }
 
-  var puesto = ['Administración','Administrador','Gerencia', 'PC','Jefe de departamento'].includes(USER.puesto) && document.getElementById('o-puesto-sel') && document.getElementById('o-puesto-sel').value
+  var puesto = ['Administración','Administrador','Gerencia', 'PC','Jefe de departamento', 'Jefe de departamento administrativo'].includes(USER.puesto) && document.getElementById('o-puesto-sel') && document.getElementById('o-puesto-sel').value
     ? document.getElementById('o-puesto-sel').value : USER.puesto;
 
   setLoading('btn-save-obj', true);
@@ -18259,7 +18305,7 @@ function _loadObjetivos() {
                 // objetivo (guardarInformeObj escribe en objetivos.texto_informe/nro_pd/nro_pu),
                 // antes solo miraba los puntos y el botón nunca cambiaba de estado.
                 var tieneInfObj = !!(o.texto_informe || o.nro_pd || o.nro_pu) || puntos.some(function(p) { return p.texto_informe || p.nro_pd || p.nro_pu; });
-                var ROLES_ADM_OBJ = ['Administración', 'Administrador', 'Programaci\xF3n'];
+                var ROLES_ADM_OBJ = ['Administración', 'Jefe de departamento administrativo', 'Administrador', 'Programaci\xF3n'];
                 var esAdmObj = USER && (ROLES_ADM_OBJ.indexOf(USER.puesto) >= 0 || USER.rol === 'ADMIN');
                 ohtml += '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">';
                 ohtml += '<span style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;background:rgba(96,165,250,0.12);color:var(--accent3)">📍 ' + puntos.length + ' punto' + (puntos.length !== 1 ? 's' : '') + '</span>';
@@ -19362,7 +19408,7 @@ function fabClick() {
   else if (CUR_VIEW === 'fichaje') {
     if (CUR_FICH_TAB === 'licencias') { cargarDatalistAgentesLic(); openOv('ov-licencia'); } else openOv('ov-nov');
   } else if (CUR_VIEW === 'agenda') {
-    var isAdminAgenda = ['Administraci\xF3n', 'Administrador', 'Gerencia', 'PC', 'Jefe de departamento'].includes(USER ? USER.puesto : '');
+    var isAdminAgenda = ['Administraci\xF3n', 'Administrador', 'Gerencia', 'PC', 'Jefe de departamento', 'Jefe de departamento administrativo'].includes(USER ? USER.puesto : '');
     if (isAdminAgenda) {
       AGENDA_EDIT_ID = null;
       var _tEl = document.querySelector('#ov-agenda .modal-title');
@@ -19640,7 +19686,7 @@ var SECCIONES_PERMISOS = [{
 }];
 
 // Usuarios operativos (puestos que tienen restricciones)
-var USUARIOS_OPERATIVOS = ['Papa Francisco', 'Rodrigo Bueno', 'Fraga', 'Base Castañares', 'Obrador Savio', 'CAV', 'Necochea', 'Complejo Orma', 'Padre Mugica', 'Choferes', 'Administración', 'Gerencia', 'PC', 'Responsable de turno', 'Jefe de departamento', 'Emergencias'];
+var USUARIOS_OPERATIVOS = ['Papa Francisco', 'Rodrigo Bueno', 'Fraga', 'Base Castañares', 'Obrador Savio', 'CAV', 'Necochea', 'Complejo Orma', 'Padre Mugica', 'Choferes', 'Administración', 'Gerencia', 'PC', 'Responsable de turno', 'Jefe de departamento', 'Jefe de departamento administrativo', 'Emergencias'];
 
 // Permisos por defecto: todos los operativos ven Fichaje, Novedades, Objetivos, Choferes
 var DEFAULT_PERMISOS = {
@@ -22110,7 +22156,7 @@ function _loadNoticias() {
           // — Administración, Gerencia, Administrador: ven TODAS sin filtro
           // — Responsable de turno: ve las propias + las generales
           // — Resto: solo las que son para todos o para su puesto
-          var puedeVerTodas = ['Administración', 'Gerencia', 'PC', 'Administrador'].indexOf(USER.puesto) >= 0 || USER.rol === 'ADMIN';
+          var puedeVerTodas = ['Administración', 'Jefe de departamento administrativo', 'Gerencia', 'PC', 'Administrador'].indexOf(USER.puesto) >= 0 || USER.rol === 'ADMIN';
           list = [];
           for (fi = 0; fi < allList.length; fi++) {
             nt = allList[fi];
@@ -22123,7 +22169,7 @@ function _loadNoticias() {
             }
           }
           list = list.slice(0, 10);
-          canManage = ['Gerencia', 'PC', 'Administración', 'Administrador', 'Jefe de departamento', 'Responsable de turno'].includes(USER.puesto) || USER.rol === 'ADMIN';
+          canManage = ['Gerencia', 'PC', 'Administración', 'Administrador', 'Jefe de departamento', 'Jefe de departamento administrativo', 'Responsable de turno'].includes(USER.puesto) || USER.rol === 'ADMIN';
           btnAdd = document.getElementById('btn-add-noticia');
           if (btnAdd) btnAdd.style.display = canManage ? 'block' : 'none';
           var btnClima = document.getElementById('btn-alerta-clima');
@@ -22472,7 +22518,7 @@ function cerrarDigest(irANovedades) {
 // próxima apertura compare desde ahora
 function registrarAperturaApp(puesto) {
   if (!puesto) return;
-  var DIGEST_ROLES = ['Gerencia','PC','Administrador','Administración','Responsable de turno','Jefe de departamento'];
+  var DIGEST_ROLES = ['Gerencia','PC','Administrador','Administración','Responsable de turno','Jefe de departamento', 'Jefe de departamento administrativo'];
   if (DIGEST_ROLES.indexOf(puesto) < 0 && (!window.USER || window.USER.rol !== 'ADMIN')) return;
   try {
     var key = 'ivc_last_open_' + puesto;
@@ -23693,7 +23739,7 @@ var PARTE_ACTUAL  = null;  // parte abierto en detalle
 
 // ── Permisos ──────────────────────────────────────────────────
 function _esAdminParte() {
-  return USER && (USER.rol === 'ADMIN' || USER.puesto === 'Administración' || USER.puesto === 'Administrador' || USER.puesto === 'Programación');
+  return USER && (USER.rol === 'ADMIN' || USER.puesto === 'Administración' || USER.puesto === 'Jefe de departamento administrativo' || USER.puesto === 'Administrador' || USER.puesto === 'Programación');
 }
 // ── Sub-tab switcher principal ────────────────────────────────
 var _partes48hTimer = null;
@@ -26210,7 +26256,7 @@ function iniciarMonitorTurnos() {
   if (MONITOR_TURNO_INTERVAL) return; // ya activo
   // Solo para roles que deben recibir alertas
   if (!USER) return;
-  var ROLES_MONITOR = ['Administración', 'Administrador', 'Gerencia', 'PC', 'Jefe de departamento'];
+  var ROLES_MONITOR = ['Administración', 'Administrador', 'Gerencia', 'PC', 'Jefe de departamento', 'Jefe de departamento administrativo'];
   if (ROLES_MONITOR.indexOf(USER.puesto) < 0 && USER.rol !== 'ADMIN') return;
 
   ejecutarMonitorTurnos(); // primera ejecución inmediata
@@ -26722,7 +26768,7 @@ function _initFiltrosHistNov() {
 
   var selPuesto = document.getElementById('hn-puesto');
   if (selPuesto) {
-    var puestos = ["Papa Francisco", "Rodrigo Bueno", "Fraga", "Base Castañares", "Obrador Savio", "CAV", "Necochea", "Complejo Orma", "Alvarado", "Padre Mugica", "Choferes", "Administración", "Gerencia", "Responsable de turno", "Jefe de departamento", "Emergencias", "Administrador"];
+    var puestos = ["Papa Francisco", "Rodrigo Bueno", "Fraga", "Base Castañares", "Obrador Savio", "CAV", "Necochea", "Complejo Orma", "Alvarado", "Padre Mugica", "Choferes", "Administración", "Gerencia", "Responsable de turno", "Jefe de departamento", "Jefe de departamento administrativo", "Emergencias", "Administrador"];
     puestos.forEach(function(p) {
       var opt = document.createElement('option');
       opt.value = p; opt.textContent = p;
@@ -28325,7 +28371,7 @@ function cargarBorradorInforme() {
 // de horas lo trate como sin total.
 function marcarNoFichoSalida(fichajeId, nombreAgente) {
   // Doble verificación de permisos
-  var puede = ['Administración', 'Administrador'].indexOf(USER.puesto) >= 0 || USER.rol === 'ADMIN';
+  var puede = ['Administración', 'Jefe de departamento administrativo', 'Administrador'].indexOf(USER.puesto) >= 0 || USER.rol === 'ADMIN';
   if (!puede) { toast('No tenés permiso para esta acción', 'err'); return; }
 
   showConfirm(
@@ -35784,7 +35830,7 @@ window.clima_cerrarBanner = function() {
   if (CLIMA_ALERTA_ID && window.db) {
     db.from('alertas_turno').update({ leida: true }).eq('id', CLIMA_ALERTA_ID).then(function() {
       // Verificar si quedan más alertas vigentes para este puesto
-      var canSeeBarrios = window.USER && (['Gerencia','PC','Administrador','Jefe de departamento'].indexOf(USER.puesto) >= 0 || USER.rol === 'ADMIN');
+      var canSeeBarrios = window.USER && (['Gerencia','PC','Administrador','Jefe de departamento', 'Jefe de departamento administrativo'].indexOf(USER.puesto) >= 0 || USER.rol === 'ADMIN');
       if (!canSeeBarrios && window.USER && window.db) {
         db.from('alertas_turno')
           .select('id')
@@ -36737,7 +36783,7 @@ function climaCtrl_renderLista() {
 
   var datos = CLIMA_CTRL_DATOS;
   var _puedeVerTodos = window.USER && (
-    ['Gerencia','Administraci\xF3n','Administrador','PC','Responsable de turno','Jefe de departamento'].indexOf(USER.puesto) >= 0
+    ['Gerencia','Administraci\xF3n','Administrador','PC','Responsable de turno','Jefe de departamento', 'Jefe de departamento administrativo'].indexOf(USER.puesto) >= 0
     || USER.rol === 'ADMIN'
   );
   if (!_puedeVerTodos && window.USER) {
