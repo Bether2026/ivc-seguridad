@@ -3757,8 +3757,19 @@ body {
               <span class="card-lbl">🔐 Token 2FA — Autorizar dispositivo</span>
               <button onclick="mostrarPINJefe()" style="font-size:11px;padding:5px 12px;border-radius:6px;border:1px solid var(--border2);background:var(--accent);color:white;font-family:var(--font);font-weight:700;cursor:pointer">Generar Token</button>
             </div>
+            <div style="display:flex;align-items:center;gap:8px;margin:6px 0 4px;flex-wrap:wrap">
+              <label for="token-duracion" style="font-size:12px;color:var(--text2);font-weight:600">Acceso por:</label>
+              <select id="token-duracion" class="form-select" style="width:auto;min-width:150px;padding:6px 10px;font-size:13px">
+                <option value="2">2 horas</option>
+                <option value="4">4 horas</option>
+                <option value="8" selected>8 horas</option>
+                <option value="12">12 horas</option>
+                <option value="24">24 horas</option>
+                <option value="0">Permanente</option>
+              </select>
+            </div>
             <div id="token-pin-display" style="font-size:12px;color:var(--text3);padding:4px 0">
-              Tocá "Generar Token" para crear un PIN de un solo uso. Expira en 15 minutos. La autorización del dispositivo dura 60 días.
+              Elegí por cuánto tiempo y tocá "Generar Token". El PIN es de un solo uso y hay que usarlo dentro de los 15 minutos. Cuando vence el acceso, la app se cierra en ese dispositivo y pide un PIN nuevo.
             </div>
           </div>
         </div>
@@ -8667,14 +8678,17 @@ function mostrarPINJefe() {
   if (!window.USER || PUESTOS_AUTORIZAN_INGRESO.indexOf(USER.puesto) < 0) { toast('Sin permiso', 'err'); return; }
   var el = document.getElementById('token-pin-display');
   if (el) el.innerHTML = '<span class="spinner"></span>';
-  generarPINUnico().then(function(pin) {
+  var _selDur = document.getElementById('token-duracion');
+  var horas = _selDur ? parseInt(_selDur.value, 10) || 0 : 0;
+  var durTxt = horas > 0 ? ('por ' + horas + ' horas desde que se ingresa el PIN') : 'de forma permanente';
+  generarPINUnico(horas * 60 * 60 * 1000).then(function(pin) {
     if (!el) return;
     el.innerHTML = '<div style="display:flex;flex-direction:column;gap:10px;margin-top:8px">'
       + '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">'
       + '<div style="font-size:28px;font-weight:900;font-family:monospace;letter-spacing:8px;color:var(--accent3)">' + pin + '</div>'
       + '<button onclick="mostrarPINJefe()" style="padding:5px 12px;font-size:11px;background:rgba(37,99,235,0.15);border:1px solid rgba(37,99,235,0.4);border-radius:8px;color:var(--accent3);font-family:var(--font);font-weight:700;cursor:pointer">Nuevo PIN</button>'
       + '</div>'
-      + '<div style="font-size:11px;color:var(--text3);line-height:1.6;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.25);border-radius:8px;padding:8px 10px">Pasale este PIN a la persona que quiere ingresar. Es de un solo uso y vence en 15 minutos.</div>'
+      + '<div style="font-size:11px;color:var(--text3);line-height:1.6;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.25);border-radius:8px;padding:8px 10px">Pasale este PIN a la persona que quiere ingresar. Da acceso ' + durTxt + '. Es de un solo uso y hay que usarlo dentro de los 15 minutos.</div>'
       + '</div>';
   }).catch(function() { if (el) el.textContent = 'No se pudo generar el token. Probá de nuevo.'; });
 }
@@ -8712,7 +8726,7 @@ function generarPINUnico() {
   return _generarPINUnico.apply(this, arguments);
 } // Genera un ID unico para este dispositivo
 function _generarPINUnico() {
-  _generarPINUnico = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee18() {
+  _generarPINUnico = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee18(durMs) {
     var fp, bloque, input, encoder, data, hashBuffer, hashArray, num, i, _t3;
     return _regenerator().w(function (_context18) {
       while (1) switch (_context18.p = _context18.n) {
@@ -8745,7 +8759,9 @@ function _generarPINUnico() {
             // 15 min
             pin_usado: false,
             user_agent: 'ADMIN_GENERATED',
-            autorizado_hasta: new Date(0).toISOString()
+            // En el token pendiente, autorizado_hasta guarda la DURACIÓN del acceso (ms desde epoch 0).
+            // new Date(0) = permanente (como siempre). Se aplica recién cuando el dispositivo usa el PIN.
+            autorizado_hasta: new Date(durMs > 0 ? durMs : 0).toISOString()
           }, {
             onConflict: 'fingerprint'
           });
@@ -8761,6 +8777,7 @@ function _generarPINUnico() {
           try {
             sessionStorage.setItem('ivc_pin_emitido', JSON.stringify({
               pin: num,
+              dur: durMs > 0 ? durMs : 0,
               expiry: Date.now() + 900000,
               usado: false
             }));
@@ -8789,17 +8806,19 @@ function autorizarDispositivo(_x6) {
   return _autorizarDispositivo.apply(this, arguments);
 } // Verificar si este dispositivo ya esta autorizado
 function _autorizarDispositivo() {
-  _autorizarDispositivo = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee19(puesto) {
+  _autorizarDispositivo = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee19(puesto, durMs) {
     var fp, expiry, data, pinData, _t4;
     return _regenerator().w(function (_context19) {
       while (1) switch (_context19.p = _context19.n) {
         case 0:
           fp = getDeviceFingerprint();
-          expiry = Date.now() + 100 * 365 * 24 * 60 * 60 * 1000; // Permanente (100 años)
+          // Permanente (100 años) salvo que el token se haya generado por unas horas
+          expiry = durMs > 0 ? Date.now() + durMs : Date.now() + 100 * 365 * 24 * 60 * 60 * 1000;
           data = {
             fp: fp,
             puesto: puesto,
             expiry: expiry,
+            temporal: durMs > 0,
             ts: Date.now()
           };
           try {
@@ -8878,17 +8897,57 @@ function verificarRevocacionRemota(callbackOk, callbackFail) {
       callbackFail();
       return;
     }
+    // Acceso temporal vencido: pedir PIN de nuevo
+    if (r.data.autorizado_hasta && new Date(r.data.autorizado_hasta).getTime() < Date.now()) {
+      try { localStorage.removeItem(DEVICE_KEY); } catch (e) {}
+      callbackFail();
+      return;
+    }
     // Restaurar localStorage si se perdió (modo incógnito anterior, limpieza del browser, etc.)
     try {
       var raw = localStorage.getItem(DEVICE_KEY);
       if (!raw) {
         var expiry = r.data.autorizado_hasta ? new Date(r.data.autorizado_hasta).getTime() : (Date.now() + 100 * 365 * 24 * 60 * 60 * 1000);
-        localStorage.setItem(DEVICE_KEY, JSON.stringify({ fp: fp, puesto: r.data.puesto, expiry: expiry, ts: Date.now() }));
+        localStorage.setItem(DEVICE_KEY, JSON.stringify({ fp: fp, puesto: r.data.puesto, expiry: expiry, temporal: expiry < Date.now() + 5 * 365 * 24 * 60 * 60 * 1000, ts: Date.now() }));
       }
     } catch (e) {}
     callbackOk();
   }).catch(function() { callbackOk(); }); // Si hay error de red, dejar pasar
 }
+
+// ── Accesos temporales ─────────────────────────────────────────
+// Puestos que entran sin PIN (no se les controla el vencimiento del dispositivo)
+var ROLES_SIN_2FA = ['Administrador', 'Gerencia', 'PC', 'Jefe de departamento administrativo'];
+// Duración guardada en el token pendiente (ver generarPINUnico): 0 = permanente
+function _duracionToken(v) {
+  var ms = v ? new Date(v).getTime() : 0;
+  return (ms > 0 && ms <= 400 * 24 * 60 * 60 * 1000) ? ms : 0;
+}
+function _cerrarPorAccesoVencido() {
+  try { registrarLogout(); } catch (e) {}
+  try { db.auth.signOut(); } catch (e) {}
+  USER = null;
+  try { clearSession(); } catch (e) {}
+  try { localStorage.removeItem('ivc_remember_user'); sessionStorage.removeItem('ivc_remember_user'); } catch (e) {}
+  try { localStorage.removeItem(DEVICE_KEY); } catch (e) {}
+  if ($('app')) $('app').style.display = 'none';
+  if ($('auth-screen')) $('auth-screen').style.display = 'flex';
+  if ($('inp-pass')) $('inp-pass').value = '';
+  toast('\u23F1 Tu acceso temporal venci\xF3. Ped\xED un nuevo token para volver a ingresar.', 'err');
+}
+// Si el dispositivo tiene un acceso por horas y ya venció, cierra la sesión
+function controlarVencimientoAcceso() {
+  if (!window.USER || !USER.puesto || ROLES_SIN_2FA.indexOf(USER.puesto) >= 0) return;
+  var local = null;
+  try { local = JSON.parse(localStorage.getItem(DEVICE_KEY) || 'null'); } catch (e) {}
+  if (local && local.temporal && local.expiry && local.expiry < Date.now()) { _cerrarPorAccesoVencido(); return; }
+  if (!window.db) return;
+  db.from('dispositivos_auth').select('autorizado_hasta').eq('fingerprint', getDeviceFingerprint()).eq('pin_usado', true).maybeSingle().then(function (r) {
+    if (!window.USER || ROLES_SIN_2FA.indexOf(USER.puesto) >= 0) return;
+    if (r && r.data && r.data.autorizado_hasta && new Date(r.data.autorizado_hasta).getTime() < Date.now()) _cerrarPorAccesoVencido();
+  }).catch(function () {});
+}
+setInterval(controlarVencimientoAcceso, 60000);
 
 // Mostrar pantalla de verificacion 2FA
 function mostrar2FA(callbackOk) {
@@ -8942,6 +9001,7 @@ function _verificar2FA() {
         case 2:
           btn.textContent = 'Verificando...';
           btn.disabled = true;
+          window._2fa_dur = 0;
 
           // Buscar el PIN emitido por el admin en Supabase
           pinValido = false;
@@ -8955,6 +9015,7 @@ function _verificar2FA() {
             break;
           }
           pinValido = true;
+          window._2fa_dur = _duracionToken(res.data.autorizado_hasta);
           // Marcar el token como usado
           _context20.n = 5;
           return db.from('dispositivos_auth').update({
@@ -8971,6 +9032,7 @@ function _verificar2FA() {
             pinData = JSON.parse(sessionStorage.getItem('ivc_pin_emitido') || 'null');
             if (pinData && !pinData.usado && pinData.expiry > Date.now() && pinData.pin === pinIngresado) {
               pinValido = true;
+              window._2fa_dur = pinData.dur || 0;
               pinData.usado = true;
               sessionStorage.setItem('ivc_pin_emitido', JSON.stringify(pinData));
             }
@@ -8983,7 +9045,7 @@ function _verificar2FA() {
           // Autorizar dispositivo
           puesto = window._2fa_puesto || '';
           _context20.n = 8;
-          return autorizarDispositivo(puesto);
+          return autorizarDispositivo(puesto, window._2fa_dur || 0);
         case 8:
           // Remover overlay
           overlay = document.getElementById('overlay-2fa');
@@ -9010,7 +9072,7 @@ function _verificar2FA() {
 function verificarAccesoDispositivo(puesto, callbackOk) {
   window._2fa_puesto = puesto;
   // Solo Gerencia y Administrador entran sin 2FA
-  var exemptRoles = ['Administrador', 'Gerencia', 'PC', 'Jefe de departamento administrativo'];
+  var exemptRoles = ROLES_SIN_2FA;
   if (exemptRoles.indexOf(puesto) !== -1) {
     callbackOk();
     return;
@@ -10166,6 +10228,8 @@ function doLogout() {
   }, 'Salir', 'var(--red)');
 }
 function initApp() {
+  // Accesos por horas: cortar la sesión si el dispositivo ya venció
+  setTimeout(controlarVencimientoAcceso, 3000);
   // Cargar vehiculos en los selectores de toda la app (combustible, incidencias, taller,
   // choferes). Antes estaban hardcodeados con <option> fijos en el HTML; ahora se llenan
   // dinamicamente desde Supabase para que Administracion pueda agregar vehiculos sin
@@ -26569,7 +26633,15 @@ function cargarDispositivos() {
       var nombreCustom = d.nombre_dispositivo && ['Android','iPhone','PC/Desktop'].indexOf(d.nombre_dispositivo) < 0 ? d.nombre_dispositivo : '';
       infoDiv.innerHTML = '<div style="font-size:13px;font-weight:600;color:var(--white)">' + (d.puesto || 'Sin puesto') + '</div>' +
         (nombreCustom ? '<div style="font-size:12px;color:var(--accent3);margin-top:1px">?? ' + nombreCustom + '</div>' : '') +
-        '<div style="font-size:11px;color:var(--text3);margin-top:2px">' + tipo + ' &nbsp;&middot;&nbsp; Autorizado: ' + fecha + '</div>';
+        '<div style="font-size:11px;color:var(--text3);margin-top:2px">' + tipo + ' &nbsp;&middot;&nbsp; Autorizado: ' + fecha + '</div>' +
+        (function() {
+          var _v = d.autorizado_hasta ? new Date(d.autorizado_hasta).getTime() : 0;
+          if (!_v || _v > Date.now() + 5 * 365 * 24 * 60 * 60 * 1000) return '';
+          var _vt = new Date(_v).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+          return _v < Date.now()
+            ? '<div style="font-size:11px;color:#f87171;margin-top:2px">\u23F1 Acceso temporal vencido (' + _vt + ')</div>'
+            : '<div style="font-size:11px;color:#fbbf24;margin-top:2px">\u23F1 Acceso temporal hasta ' + _vt + '</div>';
+        })();
 
       var actDiv = document.createElement('div');
       if (revocado) {
