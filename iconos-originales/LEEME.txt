@@ -1,0 +1,4 @@
+Íconos originales (sin gorrito navideño), guardados el 09/12/2026.
+Para volver a los de siempre: copiar estos archivos a la raíz del proyecto (reemplazando)
+y borrar icon-96x96.png, icon-128x128.png, icon-256x256.png, icon-192-maskable.png e icon-512-maskable.png
+(o dejarlos y volver a generarlos sin gorrito).
