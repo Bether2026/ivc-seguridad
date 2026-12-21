@@ -4818,6 +4818,14 @@ body {
                     <option value="Ampliación sin protocolo">Ampliación sin protocolo</option>
                     <option value="Ocupación espacio común">Ocupación espacio común</option>
                     <option value="Vehículos abandonados">Vehículos abandonados</option>
+                    <option value="Poste de luz caído">Poste de luz caído</option>
+                    <option value="Poste de luz inclinado">Poste de luz inclinado</option>
+                    <option value="Poste de cable caído">Poste de cable caído</option>
+                    <option value="Poste de cable inclinado">Poste de cable inclinado</option>
+                    <option value="Poste compartido caído">Poste compartido caído</option>
+                    <option value="Poste compartido inclinado">Poste compartido inclinado</option>
+                    <option value="Poste caído">Poste (no sé de qué) caído</option>
+                    <option value="Poste inclinado">Poste (no sé de qué) inclinado</option>
                     <option value="Otro">Otro</option>
                   </select>
                 </div>
@@ -30389,6 +30397,80 @@ window.rbrb_tab = function(name, btn) {
   if (name === 'audit') rbrb_cargarAudit();
 };
 
+// ── POSTES en Relev. RB / FR / PF ──
+// El chip 'Poste' pregunta de qué es y cómo está, y se guarda dentro de `tipo` como
+// 'Poste de luz caído', 'Poste de cable inclinado'… El panel de gerencia filtra y exporta por ese texto.
+window.RELEV_POSTE = 'Poste'; // en window: cada barrio está en otro bloque del archivo
+var RELEV_POSTE_TIPOS   = { luz: 'Poste de luz', cable: 'Poste de cable', compartido: 'Poste compartido', no_se: 'Poste' };
+var RELEV_POSTE_ESTADOS = { caido: 'caído', inclinado: 'inclinado' };
+var RELEV_POSTE_COLORES = { luz: '#eab308', cable: '#3b82f6', compartido: '#8b5cf6', no_se: '#a16207' };
+
+// 'Poste de luz caído' → { tipo: 'luz', estado: 'caido' }; null si no es un poste caído o inclinado
+window.relevPoste_deTexto = function(txt) {
+  txt = String(txt || '').trim();
+  if (/^poste (con|en) riesgo de ca[ií]da$/i.test(txt)) return { tipo: 'no_se', estado: 'inclinado' };
+  var m = txt.match(/^poste(?: (de luz|de cable|compartido))? (ca[ií]do|inclinado)$/i);
+  if (!m) return null;
+  var tipo = { 'de luz': 'luz', 'de cable': 'cable', 'compartido': 'compartido' }[(m[1] || '').toLowerCase()] || 'no_se';
+  return { tipo: tipo, estado: m[2].toLowerCase() === 'inclinado' ? 'inclinado' : 'caido' };
+};
+
+// Texto a guardar según lo marcado; null si falta responder algo
+window.relevPoste_texto = function(p) {
+  var val = function(campo) {
+    var el = document.querySelector('input[name="' + p + '-rposte-' + campo + '"]:checked');
+    return el ? el.value : null;
+  };
+  var tipo = val('tipo'), estado = val('estado');
+  return tipo && estado ? RELEV_POSTE_TIPOS[tipo] + ' ' + RELEV_POSTE_ESTADOS[estado] : null;
+};
+
+window.relevPoste_poner = function(p, datos) {
+  ['tipo', 'estado'].forEach(function(campo) {
+    document.querySelectorAll('input[name="' + p + '-rposte-' + campo + '"]').forEach(function(el) {
+      el.checked = !!datos && el.value === datos[campo];
+    });
+  });
+};
+
+// Muestra u oculta las preguntas debajo de los tipos (las crea la primera vez)
+window.relevPoste_mostrar = function(p, visible) {
+  var wrap = document.getElementById(p + '-rposte-wrap');
+  if (!wrap) {
+    var desc = document.getElementById(p + '-tipo-desc');
+    if (!desc) return;
+    var opcion = function(campo, valor, texto) {
+      return '<label style="display:inline-flex;align-items:center;gap:7px;padding:9px 12px;border-radius:10px;border:1px solid var(--border2);background:var(--bg);cursor:pointer;font-size:13px;color:var(--text)">'
+        + '<input type="radio" name="' + p + '-rposte-' + campo + '" value="' + valor + '" style="width:16px;height:16px;accent-color:#ef4444;margin:0">' + texto + '</label>';
+    };
+    var titulo = function(txt) { return '<div style="font-size:12px;font-weight:700;color:var(--text2);margin-bottom:6px">' + txt + '</div>'; };
+    wrap = document.createElement('div');
+    wrap.id = p + '-rposte-wrap';
+    wrap.style.cssText = 'margin-top:8px;padding:12px;border-radius:10px;border:1px solid var(--border2);background:var(--bg2)';
+    wrap.innerHTML = titulo('¿De qué es el poste?')
+      + '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">'
+      + opcion('tipo', 'luz', '💡 De luz (alumbrado)') + opcion('tipo', 'cable', '📞 De cable (teléfono, TV, internet)')
+      + opcion('tipo', 'compartido', '🔀 Compartido (luz y cable)') + opcion('tipo', 'no_se', '❓ No sé') + '</div>'
+      + titulo('¿Cómo está?')
+      + '<div style="display:flex;flex-wrap:wrap;gap:6px">'
+      + opcion('estado', 'caido', 'Caído') + opcion('estado', 'inclinado', 'Inclinado o con peligro de caerse') + '</div>';
+    desc.parentNode.insertBefore(wrap, desc.nextSibling);
+  }
+  wrap.style.display = visible ? 'block' : 'none';
+  if (!visible) relevPoste_poner(p, null);
+};
+
+// Suma los colores de cada combinación a la paleta de un barrio
+window.relevPoste_colores = function(paleta) {
+  paleta[RELEV_POSTE] = RELEV_POSTE_COLORES.luz;
+  Object.keys(RELEV_POSTE_TIPOS).forEach(function(k) {
+    Object.keys(RELEV_POSTE_ESTADOS).forEach(function(e) {
+      paleta[RELEV_POSTE_TIPOS[k] + ' ' + RELEV_POSTE_ESTADOS[e]] = RELEV_POSTE_COLORES[k];
+    });
+  });
+};
+relevPoste_colores(RBRB_COLORES);
+
 // ── TIPOS multi-selección ──
 var RBRB_TIPOS_LISTA = [
   'Comercio',
@@ -30402,6 +30484,7 @@ var RBRB_TIPOS_LISTA = [
   'Espacios Religiosos y Políticos',
   'Infraestructura y Residuos Urbanos',
   'Local sin uso',
+  'Poste',
   'Otro'
 ];
 
@@ -30415,7 +30498,8 @@ window.TIPOS_DESC = {
   'Organizaciones Sociales': 'Comedores comunitarios, merenderos, centros comunitarios (CPI), hogares de ancianos, centros culturales o puntos de entrega de alimentos.',
   'Comunitarias y Comedores': 'Comedores comunitarios, merenderos, centros comunitarios (CPI), hogares de ancianos, centros culturales o puntos de entrega de alimentos.',
   'Espacios Religiosos y Políticos': 'Capillas, iglesias, templos, unidades básicas, locales partidarios u organizaciones de agrupación política o social.',
-  'Infraestructura y Residuos Urbanos': 'Acumulación de escombros, contenedores desbordados, bolsas de residuos en la calle, o problemas en luminarias y postes.',
+  'Infraestructura y Residuos Urbanos': 'Acumulación de escombros, contenedores desbordados, bolsas de residuos en la calle, o luminarias que no funcionan.',
+  'Poste': 'Poste caído, inclinado o con peligro de caerse. Si solo no tiene luz, elegí Infraestructura y Residuos Urbanos.',
   'Local sin uso': 'Locales, comercios o inmuebles vacíos y sin actividad, desocupados de forma permanente o prolongada.',
   'Otro': 'Usar solo si el hecho no encaja en ninguna de las categorías anteriores.'
 };
@@ -30434,11 +30518,12 @@ window.rbrb_renderTipoSel = function rbrb_renderTipoSel() {
       ';background:'+(sel ? c+'30' : 'transparent')+
       ';border-color:'+(sel ? c : 'var(--border2)')+
       ';color:'+(sel ? c : 'var(--text2)')+'">'+
-      (sel?'✓ ':'')+t+'</button>';
+      (sel?'✓ ':'')+(t === RELEV_POSTE ? 'Poste caído o inclinado' : t)+'</button>';
   }).join('');
   // Mostrar/ocultar campo Otro
   var otro = document.getElementById('rbrb-tipo-otro');
   if (otro) otro.style.display = RBRB_TIPOS_SEL.indexOf('Otro') >= 0 ? 'block' : 'none';
+  relevPoste_mostrar('rbrb', RBRB_TIPOS_SEL.indexOf(RELEV_POSTE) >= 0);
   // Descripción del tipo seleccionado/último tocado
   var descEl = document.getElementById('rbrb-tipo-desc');
   if (descEl) {
@@ -30724,6 +30809,11 @@ window.rbrb_guardar = function() {
   // Tipos multi-selección
   if (!RBRB_TIPOS_SEL.length) { toast('Seleccioná al menos un tipo de situación', 'err'); return; }
   var tipos = RBRB_TIPOS_SEL.slice();
+  var posteIdx = tipos.indexOf(RELEV_POSTE);
+  if (posteIdx >= 0) {
+    tipos[posteIdx] = relevPoste_texto('rbrb');
+    if (!tipos[posteIdx]) { toast('Falta decir de qué es el poste y cómo está', 'err'); return; }
+  }
   var otroIdx = tipos.indexOf('Otro');
   if (otroIdx >= 0) {
     var otroTxt = ((document.getElementById('rbrb-tipo-otro') || {}).value || '').trim();
@@ -31398,16 +31488,20 @@ window.rbrb_editar = function(id) {
   // Tipos: parsear string compuesto "A + B" y marcar chips
   RBRB_TIPOS_SEL = [];
   var otroTxt = '';
+  var poste = null;
   (r.tipo || '').split(' + ').forEach(function(t) {
     t = t.trim();
     if (!t) return;
-    if (RBRB_TIPOS_LISTA.indexOf(t) >= 0) RBRB_TIPOS_SEL.push(t);
+    var esPoste = relevPoste_deTexto(t);
+    if (esPoste && RBRB_TIPOS_SEL.indexOf(RELEV_POSTE) < 0) { poste = esPoste; RBRB_TIPOS_SEL.push(RELEV_POSTE); }
+    else if (t !== RELEV_POSTE && RBRB_TIPOS_LISTA.indexOf(t) >= 0) RBRB_TIPOS_SEL.push(t);
     else { // tipo custom → es "Otro"
       if (RBRB_TIPOS_SEL.indexOf('Otro') < 0) RBRB_TIPOS_SEL.push('Otro');
       otroTxt = otroTxt ? otroTxt + ' + ' + t : t;
     }
   });
   rbrb_renderTipoSel();
+  relevPoste_poner('rbrb', poste);
   set('rbrb-tipo-otro', otroTxt);
 
   // GPS texto
@@ -32460,6 +32554,7 @@ window.frfr_tab = function(name, btn) {
 };
 
 // ── TIPOS multi-selección ──
+relevPoste_colores(FRFR_COLORES);
 var FRFR_TIPOS_LISTA = [
   'Comercio',
   'Puesto en vía pública',
@@ -32472,6 +32567,7 @@ var FRFR_TIPOS_LISTA = [
   'Espacios Religiosos y Políticos',
   'Infraestructura y Residuos Urbanos',
   'Local sin uso',
+  'Poste',
   'Otro'
 ];
 var FRFR_TIPOS_SEL = [];
@@ -32488,11 +32584,12 @@ window.frfr_renderTipoSel = function frfr_renderTipoSel() {
       ';background:'+(sel ? c+'30' : 'transparent')+
       ';border-color:'+(sel ? c : 'var(--border2)')+
       ';color:'+(sel ? c : 'var(--text2)')+'">'+
-      (sel?'✓ ':'')+t+'</button>';
+      (sel?'✓ ':'')+(t === RELEV_POSTE ? 'Poste caído o inclinado' : t)+'</button>';
   }).join('');
   // Mostrar/ocultar campo Otro
   var otro = document.getElementById('frfr-tipo-otro');
   if (otro) otro.style.display = FRFR_TIPOS_SEL.indexOf('Otro') >= 0 ? 'block' : 'none';
+  relevPoste_mostrar('frfr', FRFR_TIPOS_SEL.indexOf(RELEV_POSTE) >= 0);
   // Descripción del tipo seleccionado/último tocado
   var descEl = document.getElementById('frfr-tipo-desc');
   if (descEl) {
@@ -32760,6 +32857,11 @@ window.frfr_guardar = function() {
   // Tipos multi-selección
   if (!FRFR_TIPOS_SEL.length) { toast('Seleccioná al menos un tipo de situación', 'err'); return; }
   var tipos = FRFR_TIPOS_SEL.slice();
+  var posteIdx = tipos.indexOf(RELEV_POSTE);
+  if (posteIdx >= 0) {
+    tipos[posteIdx] = relevPoste_texto('frfr');
+    if (!tipos[posteIdx]) { toast('Falta decir de qué es el poste y cómo está', 'err'); return; }
+  }
   var otroIdx = tipos.indexOf('Otro');
   if (otroIdx >= 0) {
     var otroTxt = ((document.getElementById('frfr-tipo-otro') || {}).value || '').trim();
@@ -33416,16 +33518,20 @@ window.frfr_editar = function(id) {
   // Tipos: parsear string compuesto "A + B" y marcar chips
   FRFR_TIPOS_SEL = [];
   var otroTxt = '';
+  var poste = null;
   (r.tipo || '').split(' + ').forEach(function(t) {
     t = t.trim();
     if (!t) return;
-    if (FRFR_TIPOS_LISTA.indexOf(t) >= 0) FRFR_TIPOS_SEL.push(t);
+    var esPoste = relevPoste_deTexto(t);
+    if (esPoste && FRFR_TIPOS_SEL.indexOf(RELEV_POSTE) < 0) { poste = esPoste; FRFR_TIPOS_SEL.push(RELEV_POSTE); }
+    else if (t !== RELEV_POSTE && FRFR_TIPOS_LISTA.indexOf(t) >= 0) FRFR_TIPOS_SEL.push(t);
     else { // tipo custom → es "Otro"
       if (FRFR_TIPOS_SEL.indexOf('Otro') < 0) FRFR_TIPOS_SEL.push('Otro');
       otroTxt = otroTxt ? otroTxt + ' + ' + t : t;
     }
   });
   frfr_renderTipoSel();
+  relevPoste_poner('frfr', poste);
   set('frfr-tipo-otro', otroTxt);
 
   // GPS texto
@@ -34075,6 +34181,7 @@ window.pfpf_tab = function(name, btn) {
 };
 
 // ── TIPOS multi-selección ──
+relevPoste_colores(PFPF_COLORES);
 var PFPF_TIPOS_LISTA = [
   'Comercio',
   'Puesto en vía pública',
@@ -34087,6 +34194,7 @@ var PFPF_TIPOS_LISTA = [
   'Espacios Religiosos y Políticos',
   'Infraestructura y Residuos Urbanos',
   'Local sin uso',
+  'Poste',
   'Otro'
 ];
 var PFPF_TIPOS_SEL = [];
@@ -34103,11 +34211,12 @@ window.pfpf_renderTipoSel = function pfpf_renderTipoSel() {
       ';background:'+(sel ? c+'30' : 'transparent')+
       ';border-color:'+(sel ? c : 'var(--border2)')+
       ';color:'+(sel ? c : 'var(--text2)')+'">'+
-      (sel?'✓ ':'')+t+'</button>';
+      (sel?'✓ ':'')+(t === RELEV_POSTE ? 'Poste caído o inclinado' : t)+'</button>';
   }).join('');
   // Mostrar/ocultar campo Otro
   var otro = document.getElementById('pfpf-tipo-otro');
   if (otro) otro.style.display = PFPF_TIPOS_SEL.indexOf('Otro') >= 0 ? 'block' : 'none';
+  relevPoste_mostrar('pfpf', PFPF_TIPOS_SEL.indexOf(RELEV_POSTE) >= 0);
   // Descripción del tipo seleccionado/último tocado
   var descEl = document.getElementById('pfpf-tipo-desc');
   if (descEl) {
@@ -34381,6 +34490,11 @@ window.pfpf_guardar = function() {
   // Tipos multi-selección
   if (!PFPF_TIPOS_SEL.length) { toast('Seleccioná al menos un tipo de situación', 'err'); return; }
   var tipos = PFPF_TIPOS_SEL.slice();
+  var posteIdx = tipos.indexOf(RELEV_POSTE);
+  if (posteIdx >= 0) {
+    tipos[posteIdx] = relevPoste_texto('pfpf');
+    if (!tipos[posteIdx]) { toast('Falta decir de qué es el poste y cómo está', 'err'); return; }
+  }
   var otroIdx = tipos.indexOf('Otro');
   if (otroIdx >= 0) {
     var otroTxt = ((document.getElementById('pfpf-tipo-otro') || {}).value || '').trim();
@@ -35049,16 +35163,20 @@ window.pfpf_editar = function(id) {
   // Tipos: parsear string compuesto "A + B" y marcar chips
   PFPF_TIPOS_SEL = [];
   var otroTxt = '';
+  var poste = null;
   (r.tipo || '').split(' + ').forEach(function(t) {
     t = t.trim();
     if (!t) return;
-    if (PFPF_TIPOS_LISTA.indexOf(t) >= 0) PFPF_TIPOS_SEL.push(t);
+    var esPoste = relevPoste_deTexto(t);
+    if (esPoste && PFPF_TIPOS_SEL.indexOf(RELEV_POSTE) < 0) { poste = esPoste; PFPF_TIPOS_SEL.push(RELEV_POSTE); }
+    else if (t !== RELEV_POSTE && PFPF_TIPOS_LISTA.indexOf(t) >= 0) PFPF_TIPOS_SEL.push(t);
     else { // tipo custom → es "Otro"
       if (PFPF_TIPOS_SEL.indexOf('Otro') < 0) PFPF_TIPOS_SEL.push('Otro');
       otroTxt = otroTxt ? otroTxt + ' + ' + t : t;
     }
   });
   pfpf_renderTipoSel();
+  relevPoste_poner('pfpf', poste);
   set('pfpf-tipo-otro', otroTxt);
 
   // GPS texto
