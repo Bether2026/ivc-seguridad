@@ -2492,6 +2492,16 @@ body {
 
       <!-- SUB-TAB: COMBUSTIBLE -->
       <div id="chof-sub-combustible" style="display:none">
+        <div class="hist-barra">
+          <select class="form-select" id="comb-mes" onchange="loadCombustible()" aria-label="Mes">
+            <option value="01">Enero</option><option value="02">Febrero</option><option value="03">Marzo</option>
+            <option value="04">Abril</option><option value="05">Mayo</option><option value="06">Junio</option>
+            <option value="07">Julio</option><option value="08">Agosto</option><option value="09">Septiembre</option>
+            <option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option>
+          </select>
+          <select class="form-select" id="comb-anio" onchange="loadCombustible()" aria-label="Año"></select>
+        </div>
+        <div id="combustible-resumen" style="font-size:13px;font-weight:700;color:var(--text2);margin-bottom:12px"></div>
         <div id="combustible-list"></div>
       </div>
 
@@ -20575,35 +20585,47 @@ function previewSingleFoto(input, previewId, varName) {
       + clearBtn + '</div>';
   }
 }
-function loadCombustible() {
-  return _loadCombustible.apply(this, arguments);
+// "16/12/2026 10:31"
+function combFechaHora(iso) { return iso ? _histFechaLarga(fechaCorta(iso)) + ' ' + _histHora(iso) : '—'; }
+function combTarjeta(r) {
+  if (r.eventual) return '<div class="chofer-card"><div class="chofer-head"><div><div class="chofer-name">\u2B50 ' + _histEsc(r.movil || '') + ' <span style="font-size:10px;padding:2px 8px;border-radius:20px;background:rgba(251,191,36,.15);color:#fbbf24;font-weight:800">EVENTUAL</span></div>'
+    + '<div class="chofer-sub">Autoriz\xF3: ' + _histEsc(r.aprobado_por || '') + (_histNum(r.importe) ? ' \xB7 $ ' + _histFmtNum(combImporte(r.importe)) : '') + '</div></div>'
+    + '<span class="badge b-blue">' + combFechaHora(r.created_at) + '</span></div></div>';
+  return "\n<div class=\"chofer-card\">\n<div class=\"chofer-head\">\n<div>\n<div class=\"chofer-name\">\u26FD ".concat(r.movil || '', r.eventual ? ' <span style=\"font-size:10px;padding:2px 8px;border-radius:20px;background:rgba(251,191,36,.15);color:#fbbf24;font-weight:800\">\u2B50 EVENTUAL</span>' : '', "</div>").concat(r.eventual ? '<div style=\"font-size:11px;color:#fbbf24;margin-top:2px\">Aprob\xF3: ' + _histEsc(r.aprobado_por || '') + (r.motivo ? ' \xB7 ' + _histEsc(r.motivo) : '') + '</div>' : '', "\n<div class=\"chofer-sub\">").concat(r.chofer, " \xB7 ").concat(r.estacion || '', "</div>\n</div>\n<span class=\"badge b-blue\">").concat(combFechaHora(r.created_at), "</span>\n</div>\n<div style=\"display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px\">\n<div style=\"background:var(--bg3);border-radius:6px;padding:8px;text-align:center\">\n<div style=\"font-size:10px;color:var(--text3)\">Litros</div>\n<div style=\"font-size:16px;font-weight:700;color:var(--accent3)\">").concat(r.litros || 0, "L</div>\n</div>\n<div style=\"background:var(--bg3);border-radius:6px;padding:8px;text-align:center\">\n<div style=\"font-size:10px;color:var(--text3)\">Importe</div>\n<div style=\"font-size:16px;font-weight:700;color:var(--green)\">$").concat(_histFmtNum(combImporte(r.importe)), "</div>\n</div>\n<div style=\"background:var(--bg3);border-radius:6px;padding:8px;text-align:center\">\n<div style=\"font-size:10px;color:var(--text3)\">Km</div>\n<div style=\"font-size:16px;font-weight:700;color:var(--yellow)\">").concat(r.km || '—', "</div>\n</div>\n</div>\n").concat(r.foto ? "<img src=\"".concat(r.foto, "\" onclick=\"abrirFotoLightbox('").concat(r.foto, "')\" style=\"width:100%;max-height:120px;object-fit:cover;border-radius:8px;border:1px solid var(--border2);cursor:zoom-in\" loading=\"lazy\">") : '<div style="font-size:12px;font-weight:700;color:#fca5a5">⚠️ Sin foto del ticket</div>', "\n</div>");
 }
-function _loadCombustible() {
-  _loadCombustible = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee57() {
-    var _yield$db$from$select3, rows, list;
-    return _regenerator().w(function (_context57) {
-      while (1) switch (_context57.n) {
-        case 0:
-          _context57.n = 1;
-          return db.from('combustible').select('*').order('created_at', {
-            ascending: false
-          }).limit(30);
-        case 1:
-          _yield$db$from$select3 = _context57.v;
-          rows = _yield$db$from$select3.data;
-          list = rows || [];
-          document.getElementById('combustible-list').innerHTML = list.length ? list.map(function (r) {
-            if (r.eventual) return '<div class="chofer-card"><div class="chofer-head"><div><div class="chofer-name">\u2B50 ' + _histEsc(r.movil || '') + ' <span style="font-size:10px;padding:2px 8px;border-radius:20px;background:rgba(251,191,36,.15);color:#fbbf24;font-weight:800">EVENTUAL</span></div>'
-              + '<div class="chofer-sub">Autoriz\xF3: ' + _histEsc(r.aprobado_por || '') + (_histNum(r.importe) ? ' \xB7 $ ' + _histFmtNum(combImporte(r.importe)) : '') + '</div></div>'
-              + '<span class="badge b-blue">' + formatTs(r.created_at) + '</span></div></div>';
-            return "\n<div class=\"chofer-card\">\n<div class=\"chofer-head\">\n<div>\n<div class=\"chofer-name\">\u26FD ".concat(r.movil || '', r.eventual ? ' <span style=\"font-size:10px;padding:2px 8px;border-radius:20px;background:rgba(251,191,36,.15);color:#fbbf24;font-weight:800\">\u2B50 EVENTUAL</span>' : '', "</div>").concat(r.eventual ? '<div style=\"font-size:11px;color:#fbbf24;margin-top:2px\">Aprob\xF3: ' + _histEsc(r.aprobado_por || '') + (r.motivo ? ' \xB7 ' + _histEsc(r.motivo) : '') + '</div>' : '', "\n<div class=\"chofer-sub\">").concat(r.chofer, " \xB7 ").concat(r.estacion || '', "</div>\n</div>\n<span class=\"badge b-blue\">").concat(formatTs(r.created_at), "</span>\n</div>\n<div style=\"display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px\">\n<div style=\"background:var(--bg3);border-radius:6px;padding:8px;text-align:center\">\n<div style=\"font-size:10px;color:var(--text3)\">Litros</div>\n<div style=\"font-size:16px;font-weight:700;color:var(--accent3)\">").concat(r.litros || 0, "L</div>\n</div>\n<div style=\"background:var(--bg3);border-radius:6px;padding:8px;text-align:center\">\n<div style=\"font-size:10px;color:var(--text3)\">Importe</div>\n<div style=\"font-size:16px;font-weight:700;color:var(--green)\">$").concat(_histFmtNum(combImporte(r.importe)), "</div>\n</div>\n<div style=\"background:var(--bg3);border-radius:6px;padding:8px;text-align:center\">\n<div style=\"font-size:10px;color:var(--text3)\">Km</div>\n<div style=\"font-size:16px;font-weight:700;color:var(--yellow)\">").concat(r.km || '—', "</div>\n</div>\n</div>\n").concat(r.foto ? "<img src=\"".concat(r.foto, "\" onclick=\"abrirFotoLightbox('").concat(r.foto, "')\" style=\"width:100%;max-height:120px;object-fit:cover;border-radius:8px;border:1px solid var(--border2);cursor:zoom-in\" loading=\"lazy\">") : '<div style="font-size:12px;font-weight:700;color:#fca5a5">⚠️ Sin foto del ticket</div>', "\n</div>");
-          }).join('') : '<div class="empty"><div class="icon">⛽</div><p>Sin cargas registradas</p></div>';
-        case 2:
-          return _context57.a(2);
-      }
-    }, _callee57);
-  }));
-  return _loadCombustible.apply(this, arguments);
+var _COMB_REQ = 0;
+// Cargas del mes elegido (por defecto, el actual). mesActual = true vuelve al mes en curso.
+function loadCombustible(mesActual) {
+  var selM = document.getElementById('comb-mes'), selA = document.getElementById('comb-anio');
+  var lista = document.getElementById('combustible-list'), resumen = document.getElementById('combustible-resumen');
+  var hoy = fechaHoyAR();
+  if (!selA.options.length) {
+    for (var y = +hoy.substring(0, 4); y >= 2025; y--) selA.add(new Option(y, y));
+    mesActual = true;
+  }
+  if (mesActual === true) { selA.value = hoy.substring(0, 4); selM.value = hoy.substring(5, 7); }
+  var a = +selA.value, m = +selM.value;
+  var desde = a + '-' + String(m).padStart(2, '0') + '-01';
+  var sig = m === 12 ? (a + 1) + '-01-01' : a + '-' + String(m + 1).padStart(2, '0') + '-01';
+  var req = ++_COMB_REQ;
+  resumen.textContent = '';
+  lista.innerHTML = '<div class="empty"><p>Cargando...</p></div>';
+  var error = function(msg) {
+    if (req !== _COMB_REQ) return;
+    lista.innerHTML = '<div class="empty"><p>No se pudieron traer las cargas: ' + _histEsc(msg) + '</p></div>';
+  };
+  return db.from('combustible').select('*').gte('created_at', desde + 'T00:00:00-03:00').lt('created_at', sig + 'T00:00:00-03:00')
+    .order('created_at', { ascending: false }).then(function(res) {
+      if (req !== _COMB_REQ) return; // ya se eligió otro mes
+      if (res.error) { error(res.error.message); return; }
+      var list = res.data || [];
+      var total = list.reduce(function(t, r) { return t + combImporte(r.importe); }, 0);
+      resumen.textContent = list.length
+        ? list.length + (list.length === 1 ? ' carga' : ' cargas') + (histChof_puedeVer() ? ' \xB7 $ ' + _histFmtNum(total) : '')
+        : '';
+      lista.innerHTML = list.length ? list.map(combTarjeta).join('')
+        : '<div class="empty"><div class="icon">⛽</div><p>Sin cargas registradas en este mes</p></div>';
+    }).catch(function(e) { error(e.message); });
 }
 // Sube un archivo a R2 (comprimido). Devuelve la URL pública o null si falla.
 function uploadSingleFoto(file, ruta) {
@@ -20729,7 +20751,7 @@ function guardarCargaEventual() {
     closeOv('ov-eventual');
     toast('⭐ Carga eventual registrada');
     if (typeof histChof_cargar === 'function' && CUR_CHOF_SUBTAB === 'historial') histChof_cargar();
-    if (CUR_CHOF_SUBTAB === 'combustible') loadCombustible();
+    if (CUR_CHOF_SUBTAB === 'combustible') loadCombustible(true);
   });
 }
 function saveCombustible() {
@@ -20808,7 +20830,7 @@ function saveCombustible() {
     document.getElementById('comb-cupo-info').innerHTML = '';
     document.getElementById('comb-importe-aviso').style.display = 'none';
     _CUPO_MODAL.movil = null;
-    loadCombustible();
+    loadCombustible(true);
   }).catch(function(e) {
     setLoading('btn-save-comb', false);
     toast('Error: ' + e.message, 'err');
