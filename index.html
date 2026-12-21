@@ -8732,6 +8732,29 @@ function _mostrarPINAdmin() {
   return _mostrarPINAdmin.apply(this, arguments);
 }
 var DEVICE_KEY = 'ivc_device';
+
+// ── Hora real ──────────────────────────────────────────────────
+// El reloj del equipo puede estar mal (un PIN generado con la hora atrasada nacía vencido).
+// Se compara con la hora que manda el servidor de la app y se guarda la diferencia.
+var _DESFASE_HORA = 0, _HORA_SYNC = null, _HORA_PEDIDO = null;
+function ahoraReal() { return Date.now() + _DESFASE_HORA; }
+// Devuelve la hora real (ms). Si no hay conexión, usa la última diferencia conocida.
+function horaReal() {
+  if (_HORA_PEDIDO) return _HORA_PEDIDO;
+  var t0 = Date.now();
+  var tope = new Promise(function (_, no) { setTimeout(function () { no(new Error('sin respuesta')); }, 4000); });
+  _HORA_PEDIDO = Promise.race([fetch('/sw.js?hora=' + t0, { method: 'HEAD', cache: 'no-store' }), tope]).then(function (r) {
+    var servidor = r.ok ? new Date(r.headers.get('date') || '').getTime() : NaN;
+    if (servidor > 0) {
+      var t1 = Date.now(), dif = servidor + 500 - (t0 + t1) / 2;
+      _DESFASE_HORA = Math.abs(dif) < 5000 ? 0 : Math.round(dif);
+      _HORA_SYNC = t1;
+    }
+  }).catch(function () {}).then(function () { _HORA_PEDIDO = null; return ahoraReal(); });
+  return _HORA_PEDIDO;
+}
+horaReal();
+
 var IVC_SECRET = 'IVC2026SEG'; // Semilla para generar PINs
 
 // Genera un PIN de 6 digitos de un solo uso (token unico)
@@ -8766,11 +8789,11 @@ function _generarPINUnico() {
           // (lo almacenamos en dispositivos_auth como "pin_pendiente")
           _context18.p = 2;
           _context18.n = 3;
-          return db.from('dispositivos_auth').upsert({
+          return horaReal().then(function (ahora) { return db.from('dispositivos_auth').upsert({
             fingerprint: 'pending_' + fp,
             puesto: '__PENDING__',
             pin_token: num,
-            pin_expiry: new Date(Date.now() + 900000).toISOString(),
+            pin_expiry: new Date(ahora + 900000).toISOString(),
             // 15 min
             pin_usado: false,
             user_agent: 'ADMIN_GENERATED',
@@ -8779,7 +8802,7 @@ function _generarPINUnico() {
             autorizado_hasta: new Date(durMs > 0 ? durMs : 0).toISOString()
           }, {
             onConflict: 'fingerprint'
-          });
+          }); });
         case 3:
           _context18.n = 5;
           break;
@@ -8793,7 +8816,7 @@ function _generarPINUnico() {
             sessionStorage.setItem('ivc_pin_emitido', JSON.stringify({
               pin: num,
               dur: durMs > 0 ? durMs : 0,
-              expiry: Date.now() + 900000,
+              expiry: ahoraReal() + 900000,
               usado: false
             }));
           } catch (e) {}
@@ -8828,7 +8851,7 @@ function _autorizarDispositivo() {
         case 0:
           fp = getDeviceFingerprint();
           // Permanente (100 años) salvo que el token se haya generado por unas horas
-          expiry = durMs > 0 ? Date.now() + durMs : Date.now() + 100 * 365 * 24 * 60 * 60 * 1000;
+          expiry = durMs > 0 ? ahoraReal() + durMs : ahoraReal() + 100 * 365 * 24 * 60 * 60 * 1000;
           data = {
             fp: fp,
             puesto: puesto,
@@ -8859,7 +8882,7 @@ function _autorizarDispositivo() {
             pin_token: null,
             pin_usado: true,
             nombre_dispositivo: (navigator.userAgent.indexOf('Android') >= 0 ? 'Android' : navigator.userAgent.indexOf('iPhone') >= 0 ? 'iPhone' : 'PC/Desktop'),
-            fecha_autorizacion: new Date().toISOString()
+            fecha_autorizacion: new Date(ahoraReal()).toISOString()
           }, {
             onConflict: 'fingerprint'
           });
@@ -8906,6 +8929,8 @@ function dispositivoAutorizado(puesto) {
 function verificarRevocacionRemota(callbackOk, callbackFail) {
   var fp = getDeviceFingerprint();
   db.from('dispositivos_auth').select('revocado,puesto,autorizado_hasta').eq('fingerprint', fp).eq('pin_usado', true).maybeSingle().then(function(r) {
+    return horaReal().then(function () { return r; });
+  }).then(function(r) {
     if (!r.data) { callbackFail(); return; }
     if (r.data.revocado) {
       localStorage.removeItem(DEVICE_KEY);
@@ -8913,7 +8938,7 @@ function verificarRevocacionRemota(callbackOk, callbackFail) {
       return;
     }
     // Acceso temporal vencido: pedir PIN de nuevo
-    if (r.data.autorizado_hasta && new Date(r.data.autorizado_hasta).getTime() < Date.now()) {
+    if (r.data.autorizado_hasta && new Date(r.data.autorizado_hasta).getTime() < ahoraReal()) {
       try { localStorage.removeItem(DEVICE_KEY); } catch (e) {}
       callbackFail();
       return;
@@ -8922,8 +8947,8 @@ function verificarRevocacionRemota(callbackOk, callbackFail) {
     try {
       var raw = localStorage.getItem(DEVICE_KEY);
       if (!raw) {
-        var expiry = r.data.autorizado_hasta ? new Date(r.data.autorizado_hasta).getTime() : (Date.now() + 100 * 365 * 24 * 60 * 60 * 1000);
-        localStorage.setItem(DEVICE_KEY, JSON.stringify({ fp: fp, puesto: r.data.puesto, expiry: expiry, temporal: expiry < Date.now() + 5 * 365 * 24 * 60 * 60 * 1000, ts: Date.now() }));
+        var expiry = r.data.autorizado_hasta ? new Date(r.data.autorizado_hasta).getTime() : (ahoraReal() + 100 * 365 * 24 * 60 * 60 * 1000);
+        localStorage.setItem(DEVICE_KEY, JSON.stringify({ fp: fp, puesto: r.data.puesto, expiry: expiry, temporal: expiry < ahoraReal() + 5 * 365 * 24 * 60 * 60 * 1000, ts: Date.now() }));
       }
     } catch (e) {}
     callbackOk();
@@ -8953,13 +8978,19 @@ function _cerrarPorAccesoVencido() {
 // Si el dispositivo tiene un acceso por horas y ya venció, cierra la sesión
 function controlarVencimientoAcceso() {
   if (!window.USER || !USER.puesto || ROLES_SIN_2FA.indexOf(USER.puesto) >= 0) return;
+  // Cada 10 minutos (o si cambiaron el reloj del equipo) se vuelve a tomar la hora real
+  if (_HORA_SYNC === null || Math.abs(Date.now() - _HORA_SYNC) > 10 * 60 * 1000) horaReal().then(_controlarVencimiento);
+  else _controlarVencimiento();
+}
+function _controlarVencimiento() {
+  if (!window.USER || !USER.puesto || ROLES_SIN_2FA.indexOf(USER.puesto) >= 0) return;
   var local = null;
   try { local = JSON.parse(localStorage.getItem(DEVICE_KEY) || 'null'); } catch (e) {}
-  if (local && local.temporal && local.expiry && local.expiry < Date.now()) { _cerrarPorAccesoVencido(); return; }
+  if (local && local.temporal && local.expiry && local.expiry < ahoraReal()) { _cerrarPorAccesoVencido(); return; }
   if (!window.db) return;
   db.from('dispositivos_auth').select('autorizado_hasta').eq('fingerprint', getDeviceFingerprint()).eq('pin_usado', true).maybeSingle().then(function (r) {
     if (!window.USER || ROLES_SIN_2FA.indexOf(USER.puesto) >= 0) return;
-    if (r && r.data && r.data.autorizado_hasta && new Date(r.data.autorizado_hasta).getTime() < Date.now()) _cerrarPorAccesoVencido();
+    if (r && r.data && r.data.autorizado_hasta && new Date(r.data.autorizado_hasta).getTime() < ahoraReal()) _cerrarPorAccesoVencido();
   }).catch(function () {});
 }
 setInterval(controlarVencimientoAcceso, 60000);
@@ -8992,6 +9023,7 @@ function verificar2FA() {
 } // Verificar si necesita 2FA antes de mostrar la app
 function _verificar2FA() {
   _verificar2FA = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee20() {
+    var motivo = 'No se pudo verificar el PIN. Revisá la conexión y probá de nuevo.';
     var inp, msg, btn, pinIngresado, pinValido, res, pinData, puesto, overlay, _t5;
     return _regenerator().w(function (_context20) {
       while (1) switch (_context20.p = _context20.n) {
@@ -9022,7 +9054,16 @@ function _verificar2FA() {
           pinValido = false;
           _context20.p = 3;
           _context20.n = 4;
-          return db.from('dispositivos_auth').select('*').like('fingerprint', 'pending_%').eq('pin_token', pinIngresado).eq('pin_usado', false).gt('pin_expiry', new Date().toISOString()).maybeSingle();
+          return horaReal().then(function (ahora) {
+            return db.from('dispositivos_auth').select('*').like('fingerprint', 'pending_%').eq('pin_token', pinIngresado).order('pin_expiry', { ascending: false }).limit(1).maybeSingle().then(function (r) {
+              if (r.error) { motivo = 'No se pudo verificar el PIN. Revisá la conexión y probá de nuevo.'; return r; }
+              if (!r.data) motivo = 'PIN incorrecto. Fijate que sea el último que te pasaron: al generar uno nuevo, el anterior deja de servir.';
+              else if (r.data.pin_usado) motivo = 'Ese PIN ya se usó. Pedile uno nuevo a tu jefe o al Administrador.';
+              else if (new Date(r.data.pin_expiry).getTime() <= ahora) motivo = 'Ese PIN venció (dura 15 minutos). Pedile uno nuevo a tu jefe o al Administrador.';
+              else return r;
+              return { data: null, error: null };
+            });
+          });
         case 4:
           res = _context20.v;
           if (!(res.data && !res.error)) {
@@ -9045,7 +9086,7 @@ function _verificar2FA() {
           // Fallback: validar contra sessionStorage si estamos en el mismo browser
           try {
             pinData = JSON.parse(sessionStorage.getItem('ivc_pin_emitido') || 'null');
-            if (pinData && !pinData.usado && pinData.expiry > Date.now() && pinData.pin === pinIngresado) {
+            if (pinData && !pinData.usado && pinData.expiry > ahoraReal() && pinData.pin === pinIngresado) {
               pinValido = true;
               window._2fa_dur = pinData.dur || 0;
               pinData.usado = true;
@@ -9073,7 +9114,7 @@ function _verificar2FA() {
         case 9:
           inp.value = '';
           msg.style.color = '#f87171';
-          msg.textContent = 'PIN incorrecto, ya usado o expirado. Pedile uno nuevo a tu jefe o al Administrador.';
+          msg.textContent = motivo;
           btn.textContent = 'Verificar';
           btn.disabled = false;
           inp.focus();
@@ -26663,9 +26704,9 @@ function cargarDispositivos() {
         '<div style="font-size:11px;color:var(--text3);margin-top:2px">' + tipo + ' &nbsp;&middot;&nbsp; Autorizado: ' + fecha + '</div>' +
         (function() {
           var _v = d.autorizado_hasta ? new Date(d.autorizado_hasta).getTime() : 0;
-          if (!_v || _v > Date.now() + 5 * 365 * 24 * 60 * 60 * 1000) return '';
+          if (!_v || _v > ahoraReal() + 5 * 365 * 24 * 60 * 60 * 1000) return '';
           var _vt = new Date(_v).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-          return _v < Date.now()
+          return _v < ahoraReal()
             ? '<div style="font-size:11px;color:#f87171;margin-top:2px">\u23F1 Acceso temporal vencido (' + _vt + ')</div>'
             : '<div style="font-size:11px;color:#fbbf24;margin-top:2px">\u23F1 Acceso temporal hasta ' + _vt + '</div>';
         })();
