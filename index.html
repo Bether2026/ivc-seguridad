@@ -36778,8 +36778,10 @@ window.clima_cargarPanel = function() {
   if (btnNuevoRelev) btnNuevoRelev.style.display = 'none';
   // Si el tab activo es audit pero el usuario ya no puede verlo, volver a Lista
   if (!puedeVerAudit && CLIMA_CTRL_TAB === 'audit') climaCtrl_verTab('lista');
+  // Jefes de departamento: no reciben la alerta, pero pueden cargar mientras haya una activa (se decide más abajo)
+  var esJefeDepto = window.USER && ['Jefe de departamento', 'Jefe de departamento administrativo'].indexOf(USER.puesto) >= 0;
   // Si no puede enviar (puesto de campo), mostrar Nuevo relevamiento si tiene alerta vigente
-  if (!puedeEnviar && window.db) {
+  if (!puedeEnviar && !esJefeDepto && window.db) {
     db.from('alertas_turno').select('id').eq('tipo','clima').eq('puesto', USER.puesto).eq('leida',false).limit(1)
       .then(function(r) {
         var tieneAlerta = r && r.data && r.data.length > 0;
@@ -36848,6 +36850,10 @@ window.clima_cargarPanel = function() {
       CLIMA_CTRL_ALERTA_ID = grupoActivo.ids[0];
       window.CLIMA_ALERTA_ID = grupoActivo.ids[0]; // exponer al window para que el formulario lo use
       window.CLIMA_GRUPO_IDS = grupoActivo.ids;     // todos los IDs del grupo activo
+      if (esJefeDepto) {
+        window.CLIMA_FASE_ACTIVA = grupoActivo.fase; // sin cartel de alerta, la fase sale del turno activo
+        if (btnNuevoRelev) btnNuevoRelev.style.display = esActiva ? '' : 'none';
+      }
 
       // Traer relevamientos del grupo activo únicamente
       db.from('relevamiento_clima')
